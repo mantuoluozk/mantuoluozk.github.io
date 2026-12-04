@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="mantuoluozk 的技术作品集，记录大模型推理性能、DCU 微架构、GPU 算子与模型量化。">
+  <meta name="theme-color" content="#10161c">
+  <title>mantuoluozk · 推理性能与 GPU 工程</title>
+  <link rel="canonical" href="https://mantuoluozk.github.io/">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="#top">mantuoluozk</a>
+      <nav aria-label="主导航">
+        <a href="#research">研究方向</a>
+        <a href="#opensource">开源贡献</a>
+        <a href="https://github.com/mantuoluozk">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="intro">
+      <div class="hero-media" aria-hidden="true">
+        <img src="assets/accelerator.webp" alt="" width="1536" height="1024" fetchpriority="high">
+      </div>
+      <div class="wrap hero-body">
+        <h1 id="intro">从微架构到<span>推理性能</span></h1>
+        <p>我在 DCU 上做大模型推理优化，结合硬件微基准、GPU 算子和端到端复测，追踪吞吐与延迟的瓶颈。</p>
+        <a class="button" href="#featured">查看代表项目</a>
+      </div>
+    </section>
+
+    <section class="featured" id="featured" aria-labelledby="featured-title">
+      <div class="wrap featured-row">
+        <div>
+          <p class="label">代表项目</p>
+          <h2 id="featured-title">Qwen3.8-27B on BW100</h2>
+          <p>双卡 BW100 上的 SGLang IFB 推理优化。</p>
+          <a href="https://github.com/mantuoluozk/qwen38-27b-BW100">查看实验与复现记录</a>
+        </div>
+        <div class="metric">
+          <strong>348.89</strong>
+          <p class="unit">输出 tokens/s · 单卡吞吐</p>
+          <p class="conditions">INT8 · 4K 输入 / 1K 输出 · 并发 27<br>三轮平均吞吐，三轮均达到项目延迟门槛</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap portfolio">
+      <section id="research" aria-labelledby="research-title">
+        <h2 id="research-title">研究方向</h2>
+        <div class="topics">
+          <article>
+            <h3>推理性能</h3>
+            <p>研究推理服务的吞吐与延迟，记录并发、输入长度和部署配置如何影响性能。</p>
+            <ul class="topic-links">
+              <li><a href="https://github.com/mantuoluozk/qwen38-27b-BW100">BW100 推理实验</a></li>
+              <li><a href="https://github.com/mantuoluozk/cluster_monitor">DCU 集群监控</a></li>
+            </ul>
+          </article>
+          <article>
+            <h3>微架构与算子</h3>
+            <p>从 wavefront、LDS 和访存出发，用微基准观察硬件行为，再落到 HIP 和 Triton 算子。</p>
+            <ul class="topic-links">
+              <li><a href="https://mantuoluozk.github.io/dcu-microarch-guide/">DCU 微架构指南</a></li>
+              <li><a href="https://github.com/mantuoluozk/kernelswift-2026-triton-kernels">Triton 算子</a></li>
+              <li><a href="https://github.com/mantuoluozk/persistent_lstm_hip">Persistent LSTM</a></li>
+            </ul>
+          </article>
+          <article>
+            <h3>模型量化</h3>
+            <p>记录量化原理、选层与权重转换，通过模型架构图和推理验证解释适配过程。</p>
+            <ul class="topic-links">
+              <li><a href="https://mantuoluozk.github.io/hygon-quantization-notes/">量化技术笔记</a></li>
+              <li><a href="https://mantuoluozk.github.io/hygon-quantization-notes/architecture/">交互式架构图</a></li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="opensource" aria-labelledby="opensource-title">
+        <h2 id="opensource-title">开源贡献</h2>
+        <ul class="contributions">
+          <li>
+            <h3>HYGON-AI / one-click-quant</h3>
+            <p>修复 GLM-5.3 INT4 转换时 FP8 尾块使用错误缩放系数的问题。我参与实现，上游 PR 由 <code>zhengyq-git</code> 提交。</p>
+            <div class="pr-links"><a href="https://github.com/HYGON-AI/one-click-quant/pull/38" aria-label="one-click-quant PR 38，已合并">#38 · 已合并</a></div>
+          </li>
+          <li>
+            <h3>AISBench</h3>
+            <p>修正 LiveCodeBench v6 五道题的判题逻辑，并补充对二进制标准输出的捕获。</p>
+            <div class="pr-links"><a href="https://github.com/AISBench/benchmark/pull/578" aria-label="AISBench PR 578">#578</a><a href="https://github.com/AISBench/benchmark/pull/581" aria-label="AISBench PR 581">#581</a></div>
+          </li>
+          <li>
+            <h3>LiveCodeBench</h3>
+            <p>修复代码生成判题器对二进制标准输入和输出的处理。</p>
+            <div class="pr-links"><a href="https://github.com/LiveCodeBench/LiveCodeBench/pull/161" aria-label="LiveCodeBench PR 161">#161</a></div>
+          </li>
+          <li>
+            <h3>TensorRTX</h3>
+            <p>为 YOLOP 增加 TensorRT 8 支持。</p>
+            <div class="pr-links"><a href="https://github.com/wang-xinyu/tensorrtx/pull/1202" aria-label="TensorRTX PR 1202，已合并">#1202 · 已合并</a></div>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap site-footer">
+    <span>mantuoluozk</span>
+    <a href="https://github.com/mantuoluozk">GitHub 主页</a>
+  </footer>
+</body>
+</html>
