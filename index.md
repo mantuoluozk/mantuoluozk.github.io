@@ -15,7 +15,7 @@ layout: default
 
 ## 开源贡献
 
-- [one-click-quant #38](https://github.com/HYGON-AI/one-click-quant/pull/38) · 修复 GLM-5.3 INT4 转换时的 FP8 尾块缩放。我参与实现，上游 PR 由 `zhengyq-git` 提交，已合并。
+- [one-click-quant #38](https://github.com/HYGON-AI/one-click-quant/pull/38) · 修复 GLM-5.3 INT4 转换时的 FP8 尾块缩放，已合并。
 - AISBench [#578](https://github.com/AISBench/benchmark/pull/578) · [#581](https://github.com/AISBench/benchmark/pull/581) · 修复判题逻辑和二进制输出捕获。
 - [LiveCodeBench #161](https://github.com/LiveCodeBench/LiveCodeBench/pull/161) · 修复判题器的二进制输入输出处理。
 - [TensorRTX #1202](https://github.com/wang-xinyu/tensorrtx/pull/1202) · 增加 YOLOP 的 TensorRT 8 支持，已合并。
