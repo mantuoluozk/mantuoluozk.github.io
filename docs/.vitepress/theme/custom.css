@@ -46,26 +46,303 @@ html.dark {
   font-size: 13.8px;
 }
 
-/* 首页底部「在线专题与代码项目 / 开源贡献」居中对齐容器 */
-.home-overview {
-  max-width: 1152px;
-  margin: 44px auto 0;
-  padding: 0 24px 24px;
+/* ==========================================================================
+   极简书房首页（HomeIndex.vue）与自动目录列表（SectionList.vue）
+   ========================================================================== */
+
+.study-home {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 52px 24px 88px;
 }
-.home-overview h2 {
-  margin-top: 32px;
-  padding-top: 20px;
-  border-top: 1px solid var(--vp-c-divider);
+
+.study-masthead {
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--vp-c-divider);
 }
-.home-overview table {
-  display: table;
-  width: 100%;
+
+.study-masthead h1 {
+  margin: 0 0 12px;
+  font-size: clamp(28px, 3.6vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--vp-c-text-1);
 }
-@media (max-width: 768px) {
-  .home-overview table {
-    display: block;
-    overflow-x: auto;
+
+.study-tagline {
+  margin: 0 0 18px;
+  max-width: 62ch;
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--vp-c-text-2);
+}
+
+.study-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  font-size: 14px;
+}
+
+.study-links a {
+  color: var(--vp-c-brand-1);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.study-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.study-section {
+  margin-top: 44px;
+}
+
+.study-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.study-section-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--vp-c-text-1);
+}
+
+.study-count {
+  font-size: 12.5px;
+  color: var(--vp-c-text-3);
+}
+
+/* 最近更新列表 */
+.recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recent-item {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.recent-item:last-child {
+  border-bottom: 0;
+}
+
+.recent-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+
+.recent-date {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12.5px;
+  color: var(--vp-c-text-3);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.recent-tag {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--vp-c-brand-1);
+  flex-shrink: 0;
+}
+
+.recent-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+  text-decoration: none;
+  line-height: 1.45;
+}
+
+.recent-title:hover {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.recent-desc {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--vp-c-text-2);
+  max-width: 68ch;
+}
+
+/* 全栈知识脉络（自底向上 5 层） */
+.stack-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.stack-row {
+  display: grid;
+  grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+  gap: 14px 32px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.stack-row:last-child {
+  border-bottom: 0;
+}
+
+.stack-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.stack-num {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12.5px;
+  color: var(--vp-c-text-3);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.stack-title {
+  margin: 0 0 4px;
+  font-size: 15.5px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.stack-title a {
+  color: var(--vp-c-text-1);
+  text-decoration: none;
+}
+
+.stack-title a:hover {
+  color: var(--vp-c-brand-1);
+}
+
+.stack-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--vp-c-text-3);
+}
+
+.stack-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stack-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.stack-entry-link {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--vp-c-text-1);
+  text-decoration: none;
+}
+
+.stack-entry-link:hover {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.stack-entry.is-ref .stack-entry-link {
+  color: var(--vp-c-text-2);
+}
+
+.stack-entry-date {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  color: var(--vp-c-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.stack-entry-note {
+  font-size: 12.5px;
+  color: var(--vp-c-text-3);
+}
+
+@media (max-width: 720px) {
+  .study-home {
+    padding: 32px 20px 64px;
   }
+  .stack-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .stack-entries {
+    padding-left: 26px;
+  }
+}
+
+/* 分类目录页自动列表（SectionList.vue） */
+.section-auto-list .section-ul {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 24px;
+}
+
+.section-auto-list .section-li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+  margin: 0;
+}
+
+.section-auto-list .section-li-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.section-auto-list .section-li-top a {
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.section-auto-list .section-li-top a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.section-auto-list .section-li-top time {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12.5px;
+  color: var(--vp-c-text-3);
+}
+
+.section-auto-list .section-li-desc {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+}
+
+.section-auto-list .section-empty {
+  color: var(--vp-c-text-3);
+  font-size: 14px;
 }
 
 /* ==========================================================================

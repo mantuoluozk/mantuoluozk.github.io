@@ -1,5 +1,7 @@
 ---
 title: 海光 one-click-quant 架构与模型量化笔记
+date: 2026-12-08
+description: 从零梳理量化原理与两套 INT4 打包契约，拆解 7 大开源模型族混合精度选层实战，内置交互式架构图。
 pageClass: quant-notes-page
 outline: [2, 3]
 ---

@@ -3,6 +3,8 @@ import DefaultTheme from 'vitepress/theme'
 import { useData, useRoute } from 'vitepress'
 import 'katex/dist/katex.min.css'
 import './custom.css'
+import HomeIndex from './HomeIndex.vue'
+import SectionList from './SectionList.vue'
 
 const ThemeLayout = defineComponent({
   name: 'InferNotesLayout',
@@ -34,7 +36,6 @@ const ThemeLayout = defineComponent({
     function bindQuantPageInteractions() {
       if (typeof window === 'undefined') return
 
-      // 1. 七大模型族速查矩阵筛选与搜索
       const controls = document.getElementById('model-matrix-controls')
       const table = document.getElementById('model-matrix-table')
       const search = document.getElementById('model-matrix-search') as HTMLInputElement | null
@@ -74,7 +75,6 @@ const ThemeLayout = defineComponent({
         applyFilter()
       }
 
-      // 2. 架构图 iframe 主题联动 & 模型直达链接
       const iframe = document.getElementById('model-diagram') as HTMLIFrameElement | null
       if (iframe) {
         if (iframe.dataset.bound !== '1') {
@@ -143,5 +143,9 @@ const ThemeLayout = defineComponent({
 
 export default {
   extends: DefaultTheme,
-  Layout: ThemeLayout
+  Layout: ThemeLayout,
+  enhanceApp({ app }: { app: any }) {
+    app.component('HomeIndex', HomeIndex)
+    app.component('SectionList', SectionList)
+  }
 }

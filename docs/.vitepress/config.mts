@@ -205,7 +205,7 @@ export default withMermaid(
       }
     },
     themeConfig: {
-      siteTitle: 'mantuoluozk · 推理全栈笔记',
+      siteTitle: 'mantuoluozk',
       outline: {
         level: [2, 4],
         label: '本页目录'
@@ -215,8 +215,8 @@ export default withMermaid(
         options: {
           translations: {
             button: {
-              buttonText: '搜索全站笔记',
-              buttonAriaLabel: '搜索全站笔记'
+              buttonText: '搜索笔记',
+              buttonAriaLabel: '搜索笔记'
             },
             modal: {
               noResultsText: '未找到相关内容',
@@ -231,62 +231,71 @@ export default withMermaid(
         }
       },
       nav: [
-        { text: '首页', link: '/' },
-        { text: '全栈推理优化', link: '/inference/glm53-w4a8-handbook' },
-        { text: '模型量化', link: '/quantization/one-click-quant' },
-        { text: '算子与微架构', link: '/kernels/' },
-        { text: '框架与调优', link: '/frameworks/' },
+        { text: '笔记首页', link: '/' },
         {
-          text: '专题站与项目',
+          text: '专题目录',
           items: [
-            { text: 'DCU 微架构指南 ↗', link: 'https://mantuoluozk.github.io/dcu-microarch-guide/' },
-            { text: 'KernelSwift Triton 算子 ↗', link: 'https://mantuoluozk.github.io/kernelswift-2026-triton-kernels/' },
-            { text: 'Qwen3.8-27B on BW100 ↗', link: 'https://github.com/mantuoluozk/qwen38-27b-BW100' },
-            { text: 'Persistent LSTM (HIP) ↗', link: 'https://github.com/mantuoluozk/persistent_lstm_hip' }
+            { text: '01 硬件微架构（独立站）', link: 'https://mantuoluozk.github.io/dcu-microarch-guide/' },
+            { text: '02 算子开发', link: '/kernels/' },
+            { text: '03 模型量化', link: '/quantization/' },
+            { text: '04 推理优化实战', link: '/inference/' },
+            { text: '05 推理框架源码', link: '/frameworks/' },
+            { text: '06 压测与性能调优', link: '/tuning/' }
           ]
-        }
+        },
+        { text: '项目与开源', link: '/projects' }
       ],
       sidebar: [
         {
-          text: '一、全栈推理优化实战',
+          text: '01 硬件微架构',
+          collapsed: false,
+          items: scanDocsDir('microarch', {
+            extraItems: [
+              { text: 'DCU 微架构指南（独立站）', link: 'https://mantuoluozk.github.io/dcu-microarch-guide/' }
+            ]
+          })
+        },
+        {
+          text: '02 算子开发',
+          collapsed: false,
+          items: scanDocsDir('kernels', {
+            indexText: '目录与学习路线',
+            extraItems: [
+              { text: 'KernelSwift Triton 实战', link: 'https://mantuoluozk.github.io/kernelswift-2026-triton-kernels/' }
+            ]
+          })
+        },
+        {
+          text: '03 模型量化',
+          collapsed: false,
+          items: scanDocsDir('quantization', {
+            indexText: '量化专题目录',
+            pinned: ['one-click-quant'],
+            extraItems: [
+              { text: '交互式模型量化架构图', link: '/quantization/architecture/index.html', target: '_blank' }
+            ]
+          })
+        },
+        {
+          text: '04 推理优化实战',
           collapsed: false,
           items: scanDocsDir('inference', {
+            indexText: '推理优化目录',
             pinned: ['glm53-w4a8-handbook']
           })
         },
         {
-          text: '二、大模型量化专题',
-          collapsed: false,
-          items: scanDocsDir('quantization', {
-            pinned: ['one-click-quant'],
-            extraItems: [
-              { text: '交互式模型量化架构图（独立全屏）', link: '/quantization/architecture/index.html', target: '_blank' }
-            ]
-          })
-        },
-        {
-          text: '三、算子开发与微架构',
-          collapsed: false,
-          items: scanDocsDir('kernels', {
-            indexText: '算子学习路线与目录',
-            extraItems: [
-              { text: 'DCU 微架构指南 ↗', link: 'https://mantuoluozk.github.io/dcu-microarch-guide/' },
-              { text: 'KernelSwift Triton 算子实战 ↗', link: 'https://mantuoluozk.github.io/kernelswift-2026-triton-kernels/' }
-            ]
-          })
-        },
-        {
-          text: '四、推理框架源码',
+          text: '05 推理框架源码',
           collapsed: false,
           items: scanDocsDir('frameworks', {
-            indexText: 'SGLang / vLLM 框架笔记'
+            indexText: '框架源码目录'
           })
         },
         {
-          text: '五、压测与性能调优',
+          text: '06 压测与性能调优',
           collapsed: false,
           items: scanDocsDir('tuning', {
-            indexText: '压测与调优复盘'
+            indexText: '压测与调优目录'
           })
         }
       ],
