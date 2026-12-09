@@ -1,0 +1,468 @@
+/* ==========================================================================
+   Infer Notes 全局排版优化 + 量化专题页（.quant-notes-page）专属样式
+   ========================================================================== */
+
+:root {
+  --vp-c-brand-1: #0d9488;
+  --vp-c-brand-2: #0f766e;
+  --vp-c-brand-3: #14b8a6;
+  --vp-c-brand-soft: rgba(13, 148, 136, 0.12);
+  --vp-layout-max-width: 1560px;
+}
+
+html.dark {
+  --vp-c-brand-1: #2dd4bf;
+  --vp-c-brand-2: #5eead4;
+  --vp-c-brand-3: #14b8a6;
+  --vp-c-brand-soft: rgba(45, 212, 191, 0.14);
+}
+
+/* 稍微放宽正文列宽，方便阅读宽表格与启动脚本 */
+@media (min-width: 1280px) {
+  .VPDoc.has-aside .content-container {
+    max-width: 880px !important;
+  }
+}
+
+/* 全局 KaTeX 与 Mermaid 视觉增强 */
+.vp-doc .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
+.vp-doc .mermaid {
+  display: flex;
+  justify-content: center;
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  overflow-x: auto;
+}
+
+.vp-doc table {
+  font-size: 13.8px;
+}
+
+/* 首页底部「在线专题与代码项目 / 开源贡献」居中对齐容器 */
+.home-overview {
+  max-width: 1152px;
+  margin: 44px auto 0;
+  padding: 0 24px 24px;
+}
+.home-overview h2 {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+.home-overview table {
+  display: table;
+  width: 100%;
+}
+@media (max-width: 768px) {
+  .home-overview table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/* ==========================================================================
+   量化专题页（one-click-quant）作用域样式 — 完整保留原有组件与 6 张 SVG 图示
+   ========================================================================== */
+
+.quant-notes-page {
+  --bg: #ffffff;
+  --bg-soft: #f6f6f7;
+  --bg-mute: #f1f1f4;
+  --border: #e5e7eb;
+  --border-subtle: #eff0f3;
+  --border-strong: #d1d5db;
+
+  --text-1: #18181b;
+  --text-2: #3f3f46;
+  --text-3: #71717a;
+  --text-4: #a1a1aa;
+
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --accent-soft: #f0fdfa;
+  --accent-border: #99f6e4;
+
+  --int4-fg: #92400e; --int4-bg: #fef3c7;
+  --int8-fg: #0f766e; --int8-bg: #ccfbf1;
+  --fp8-fg:  #1d4ed8; --fp8-bg:  #dbeafe;
+  --fp4-fg:  #6d28d9; --fp4-bg:  #ede9fe;
+  --bf16-fg: #52525b; --bf16-bg: #f4f4f5;
+
+  --tip-bg: #f0fdfa;    --tip-bd: #0d9488;    --tip-fg: #115e59;
+  --warn-bg: #fffbeb;   --warn-bd: #d97706;   --warn-fg: #92400e;
+  --danger-bg: #fef2f2; --danger-bd: #dc2626; --danger-fg: #991b1b;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 8px;
+}
+
+html.dark .quant-notes-page {
+  --bg: #16171a;
+  --bg-soft: #1e2025;
+  --bg-mute: #262830;
+  --border: #2b2d36;
+  --border-subtle: #23252c;
+  --border-strong: #3b3e4a;
+
+  --text-1: #f4f4f5;
+  --text-2: #d4d4d8;
+  --text-3: #9ca3af;
+  --text-4: #6b7280;
+
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-soft: rgba(45, 212, 191, 0.1);
+  --accent-border: rgba(45, 212, 191, 0.32);
+
+  --int4-fg: #fcd34d; --int4-bg: rgba(245, 158, 11, 0.16);
+  --int8-fg: #5eead4; --int8-bg: rgba(20, 184, 166, 0.16);
+  --fp8-fg:  #93c5fd; --fp8-bg:  rgba(59, 130, 246, 0.18);
+  --fp4-fg:  #c4b5fd; --fp4-bg:  rgba(139, 92, 246, 0.18);
+  --bf16-fg: #d4d4d8; --bf16-bg: rgba(161, 161, 170, 0.16);
+
+  --tip-bg: rgba(20, 184, 166, 0.08);   --tip-bd: #14b8a6;   --tip-fg: #5eead4;
+  --warn-bg: rgba(245, 158, 11, 0.09);  --warn-bd: #f59e0b;  --warn-fg: #fcd34d;
+  --danger-bg: rgba(239, 68, 68, 0.09); --danger-bd: #ef4444; --danger-fg: #fca5a5;
+}
+
+/* Editorial Header */
+.quant-notes-page .doc-intro {
+  padding-bottom: 24px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--border);
+}
+.quant-notes-page .doc-eyebrow {
+  font: 500 12.5px/1.4 var(--font-mono);
+  color: var(--accent);
+  margin: 0 0 10px;
+  letter-spacing: 0.01em;
+}
+.quant-notes-page .doc-intro h1 {
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.24;
+  color: var(--text-1);
+  margin: 0 0 12px;
+}
+.quant-notes-page .doc-lead {
+  font-size: 15.2px;
+  line-height: 1.75;
+  color: var(--text-3);
+  margin: 0 0 16px;
+}
+.quant-notes-page .doc-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.quant-notes-page .doc-meta-bar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.quant-notes-page .doc-meta-bar a {
+  font-weight: 500;
+}
+
+/* Callouts */
+.quant-notes-page .callout {
+  margin: 18px 0 22px;
+  padding: 13px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--tip-bd);
+  background: var(--tip-bg);
+}
+.quant-notes-page .callout.warn {
+  background: var(--warn-bg);
+  border-left-color: var(--warn-bd);
+}
+.quant-notes-page .callout.danger {
+  background: var(--danger-bg);
+  border-left-color: var(--danger-bd);
+}
+.quant-notes-page .callout-title {
+  font-size: 13.5px;
+  font-weight: 650;
+  margin: 0 0 6px;
+  color: var(--tip-fg);
+  letter-spacing: 0.01em;
+}
+.quant-notes-page .callout.warn .callout-title { color: var(--warn-fg); }
+.quant-notes-page .callout.danger .callout-title { color: var(--danger-fg); }
+.quant-notes-page .callout p {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.quant-notes-page .callout p:last-child,
+.quant-notes-page .callout ul:last-child {
+  margin-bottom: 0;
+}
+.quant-notes-page .callout ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+/* Formula Card */
+.quant-notes-page .formula-card {
+  margin: 16px 0 22px;
+  padding: 16px 20px 14px;
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+}
+.quant-notes-page .formula-body {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-1);
+}
+.quant-notes-page .formula-body .katex-display {
+  margin: 0.35em 0;
+}
+.quant-notes-page .formula-foot {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  line-height: 1.65;
+}
+
+/* Precision Badges */
+.quant-notes-page .badge {
+  display: inline-block;
+  font: 600 11.5px/1.3 var(--font-mono);
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.quant-notes-page .badge-int4 { background: var(--int4-bg); color: var(--int4-fg); }
+.quant-notes-page .badge-int8 { background: var(--int8-bg); color: var(--int8-fg); }
+.quant-notes-page .badge-fp8  { background: var(--fp8-bg);  color: var(--fp8-fg); }
+.quant-notes-page .badge-fp4  { background: var(--fp4-bg);  color: var(--fp4-fg); }
+.quant-notes-page .badge-bf16 { background: var(--bf16-bg); color: var(--bf16-fg); }
+
+/* Model Matrix Filter Bar & Table */
+.quant-notes-page .matrix-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 8px;
+}
+.quant-notes-page .filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.quant-notes-page .filter-pill {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-3);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font: 500 12.5px/1.3 var(--font-sans);
+  cursor: pointer;
+  transition: all 0.14s;
+}
+.quant-notes-page .filter-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-1);
+}
+.quant-notes-page .filter-pill.is-active {
+  background: var(--text-1);
+  border-color: var(--text-1);
+  color: var(--bg);
+}
+.quant-notes-page .matrix-search {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text-1);
+  font: 13px/1.3 var(--font-sans);
+  min-width: 190px;
+}
+.quant-notes-page .matrix-count {
+  font-size: 12.5px;
+  color: var(--text-4);
+  margin: 0 0 6px;
+}
+.quant-notes-page .table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 14px 0 24px;
+}
+.quant-notes-page .table-scroll table {
+  display: table;
+  width: 100%;
+  min-width: 680px;
+  margin: 0;
+}
+.quant-notes-page .table-scroll tr[hidden] {
+  display: none !important;
+}
+
+/* Visual Card & Inline SVGs */
+.quant-notes-page .visual-card {
+  margin: 18px 0 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  overflow: hidden;
+}
+.quant-notes-page .visual-card-head {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-soft);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.quant-notes-page .visual-card-head strong {
+  color: var(--text-1);
+  font-weight: 600;
+}
+.quant-notes-page .visual-card-body {
+  padding: 16px;
+  overflow-x: auto;
+}
+.quant-notes-page .visual-card-body svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+
+/* Model Section Headings */
+.quant-notes-page .model-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 30px 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.quant-notes-page .model-heading h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--text-1);
+}
+.quant-notes-page .model-link {
+  font-size: 12.8px;
+  font-weight: 500;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* Embedded Interactive Architecture Diagram Frame */
+.quant-notes-page .figure {
+  max-width: 100%;
+  margin: 16px 0 28px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.quant-notes-page .figure iframe {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: 760px;
+  background: var(--bg);
+}
+.quant-notes-page .figure figcaption {
+  border-top: 1px solid var(--border-subtle);
+  padding: 8px 14px;
+  font-size: 12.5px;
+  background: var(--bg-soft);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text-3);
+}
+
+.quant-notes-page .section-anchor {
+  display: block;
+  height: 0;
+  scroll-margin-top: 84px;
+}
+
+/* Extracted 6 Inline SVG Style Blocks (Scoped under .quant-notes-page svg) */
+/* SVG 1: W / A / KV Cache */
+.quant-notes-page svg .t-h { font: 600 12px "Inter", "PingFang SC", sans-serif; fill: var(--text-1, #18181b); }
+.quant-notes-page svg .t-s { font: 500 11px "Inter", "PingFang SC", sans-serif; fill: var(--text-3, #71717a); }
+.quant-notes-page svg .t-m { font: 600 11px "JetBrains Mono", Consolas, monospace; }
+.quant-notes-page svg .box { fill: var(--bg, #fff); stroke: var(--border-strong, #d1d5db); stroke-width: 1.2; rx: 6; }
+.quant-notes-page svg .box-w { fill: var(--int4-bg, #fef3c7); stroke: var(--border, #e5e7eb); stroke-width: 1.2; rx: 6; }
+.quant-notes-page svg .box-a { fill: var(--int8-bg, #ccfbf1); stroke: var(--border, #e5e7eb); stroke-width: 1.2; rx: 6; }
+.quant-notes-page svg .box-kv { fill: var(--fp8-bg, #dbeafe); stroke: var(--border, #e5e7eb); stroke-width: 1.2; rx: 6; }
+.quant-notes-page svg .edge { stroke: #9ca3af; stroke-width: 1.3; fill: none; marker-end: url(#arw1); }
+
+/* SVG 2: Bit Layout */
+.quant-notes-page svg .lbl { font: 600 12px "Inter", "PingFang SC", sans-serif; fill: var(--text-1, #18181b); }
+.quant-notes-page svg .sub { font: 500 11px "JetBrains Mono", Consolas, monospace; fill: var(--text-3, #71717a); }
+.quant-notes-page svg .bit { font: 600 11px "JetBrains Mono", Consolas, monospace; text-anchor: middle; }
+
+/* SVG 3: Per-block / Per-channel / Per-token */
+.quant-notes-page svg .f-h { font: 600 12px "Inter", "PingFang SC", sans-serif; fill: var(--text-1, #18181b); }
+.quant-notes-page svg .f-s { font: 500 11px "Inter", "PingFang SC", sans-serif; fill: var(--text-3, #71717a); }
+.quant-notes-page svg .f-m { font: 600 10.5px "JetBrains Mono", Consolas, monospace; }
+.quant-notes-page svg .f-card { fill: var(--bg-soft, #f6f6f7); stroke: var(--border, #e5e7eb); stroke-width: 1.2; rx: 7; }
+.quant-notes-page svg .f-edge { stroke: #9ca3af; stroke-width: 1.3; fill: none; marker-end: url(#arw4); }
+
+/* SVG 4: SmoothQuant Outliers */
+.quant-notes-page svg .tl { font: 600 12px "Inter", "PingFang SC", sans-serif; fill: var(--text-1, #18181b); }
+.quant-notes-page svg .ts { font: 500 11px "Inter", "PingFang SC", sans-serif; fill: var(--text-3, #71717a); }
+
+/* SVG 5: End-to-End Decision Flow */
+.quant-notes-page svg .d-h { font: 600 12px "Inter", "PingFang SC", sans-serif; fill: var(--text-1, #18181b); }
+.quant-notes-page svg .d-s { font: 500 11px "Inter", "PingFang SC", sans-serif; fill: var(--text-3, #71717a); }
+.quant-notes-page svg .d-m { font: 600 11px "JetBrains Mono", Consolas, monospace; }
+.quant-notes-page svg .d-box { fill: var(--bg, #fff); stroke: var(--border-strong, #d1d5db); stroke-width: 1.2; rx: 7; }
+.quant-notes-page svg .d-soft { fill: var(--bg-soft, #f6f6f7); stroke: var(--border, #e5e7eb); stroke-width: 1.2; rx: 7; }
+.quant-notes-page svg .d-a { fill: var(--int8-bg, #ccfbf1); stroke: var(--border, #e5e7eb); stroke-width: 1.2; rx: 7; }
+.quant-notes-page svg .d-b { fill: var(--fp8-bg, #dbeafe); stroke: var(--border, #e5e7eb); stroke-width: 1.2; rx: 7; }
+.quant-notes-page svg .d-w { fill: var(--int4-bg, #fef3c7); stroke: var(--border, #e5e7eb); stroke-width: 1.2; rx: 7; }
+.quant-notes-page svg .d-line { stroke: #9ca3af; stroke-width: 1.3; fill: none; }
+.quant-notes-page svg .d-edge { stroke: #9ca3af; stroke-width: 1.3; fill: none; marker-end: url(#arw5); }
+
+/* SVG 6: main.py Routing */
+.quant-notes-page svg .bx { fill: var(--bg, #fff); stroke: var(--border-strong, #d1d5db); stroke-width: 1.2; rx: 6; }
+.quant-notes-page svg .bx-hi { fill: var(--accent-soft, #f0fdfa); stroke: var(--accent, #0d9488); stroke-width: 1.3; rx: 6; }
+.quant-notes-page svg .bx-soft { fill: var(--bg-soft, #f6f6f7); stroke: var(--border, #e5e7eb); stroke-width: 1.2; rx: 6; }
+.quant-notes-page svg .t1 { font: 600 12px "Inter", "PingFang SC", sans-serif; fill: var(--text-1, #18181b); }
+.quant-notes-page svg .t2 { font: 500 10.8px "JetBrains Mono", Consolas, monospace; fill: var(--text-3, #71717a); }
+.quant-notes-page svg .ln { stroke: #9ca3af; stroke-width: 1.3; fill: none; marker-end: url(#arr); }

@@ -1,0 +1,1311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181b'/%3E%3Cpath d='M9 11h14M9 16h10M9 21h14' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>模型架构与量化路径 · one-click-quant</title>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  if (q.get('embed') === '1') document.documentElement.classList.add('embedded');
+  var t = q.get('theme');
+  if (!t) {
+    try { t = localStorage.getItem('hqn-theme'); } catch(e) {}
+  }
+  if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+})();
+</script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#ffffff;
+  --bg-soft:#f6f6f7;
+  --bg-canvas:#fafafa;
+  --ink:#18181b;
+  --ink-2:#3f3f46;
+  --muted:#71717a;
+  --faint:#a1a1aa;
+  --line:#e5e7eb;
+  --line-strong:#d1d5db;
+  --accent:#0d9488;
+  --accent-soft:#f0fdfa;
+  --accent-bd:#99f6e4;
+  --int4:#92400e;--int4-bg:#fef3c7;--int4-bd:#d97706;
+  --int8:#0f766e;--int8-bg:#ccfbf1;--int8-bd:#0d9488;
+  --fp:#1d4ed8;--fp-bg:#dbeafe;--fp-bd:#3b82f6;
+  --opt:#6d28d9;--opt-bg:#ede9fe;--opt-bd:#8b5cf6;
+  --keep:#52525b;--keep-bg:#f4f4f5;--keep-bd:#a1a1aa;
+  --warn-bg:#fef2f2;--warn-bd:#dc2626;--warn-ink:#991b1b;
+  --mono:"JetBrains Mono","Cascadia Mono",ui-monospace,Consolas,monospace;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei UI","Segoe UI",sans-serif;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#16171a;
+  --bg-soft:#1e2025;
+  --bg-canvas:#1a1c20;
+  --ink:#f4f4f5;
+  --ink-2:#d4d4d8;
+  --muted:#9ca3af;
+  --faint:#6b7280;
+  --line:#2b2d36;
+  --line-strong:#3b3e4a;
+  --accent:#2dd4bf;
+  --accent-soft:rgba(45,212,191,.1);
+  --accent-bd:rgba(45,212,191,.32);
+  --int4:#fcd34d;--int4-bg:rgba(245,158,11,.16);--int4-bd:#d97706;
+  --int8:#5eead4;--int8-bg:rgba(20,184,166,.16);--int8-bd:#14b8a6;
+  --fp:#93c5fd;--fp-bg:rgba(59,130,246,.18);--fp-bd:#3b82f6;
+  --opt:#c4b5fd;--opt-bg:rgba(139,92,246,.18);--opt-bd:#8b5cf6;
+  --keep:#d4d4d8;--keep-bg:rgba(161,161,170,.16);--keep-bd:#71717a;
+  --warn-bg:rgba(239,68,68,.1);--warn-bd:#ef4444;--warn-ink:#fca5a5;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:var(--bg);color:var(--ink-2);font:14px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none;text-underline-offset:3px}
+a:hover{text-decoration:underline}
+button{font:inherit;text-align:inherit;color:inherit;cursor:pointer;appearance:none;-webkit-appearance:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,3.2vw,32px);letter-spacing:-.025em;line-height:1.22;color:var(--ink);font-weight:720}
+h2{font-size:clamp(19px,2.2vw,23px);line-height:1.25;letter-spacing:-.02em;color:var(--ink);font-weight:680}
+h3{font-size:13.5px;font-weight:650;color:var(--ink)}
+code{font-family:var(--mono)}
+.wrap{width:min(1180px,calc(100% - 40px));margin:auto}
+
+/* Minimal Standalone Header (White, Hairline) */
+.hero{background:var(--bg);border-bottom:1px solid var(--line);padding:18px 0 24px}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px;font:12.5px/1.4 var(--mono);color:var(--muted)}
+.top-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top a{color:var(--muted);font-family:var(--sans);font-weight:500}
+.top a:hover{color:var(--ink);text-decoration:none}
+.theme-pill{border:1px solid var(--line);background:var(--bg-soft);color:var(--ink-2);border-radius:6px;padding:4px 10px;font:500 12px/1.3 var(--sans)}
+.theme-pill:hover{border-color:var(--line-strong);color:var(--ink)}
+.hero p{margin-top:8px;color:var(--muted);max-width:68ch;font-size:14.5px}
+
+.shell{padding:20px 0 32px}
+
+/* Clean Minimal Tabs */
+.tabs,.variants{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tabs{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.tabs button{border:1px solid transparent;border-radius:6px;padding:5px 11px;background:transparent;color:var(--muted);font-weight:550;font-size:13.5px;transition:all .14s}
+.tabs button:hover{color:var(--ink);background:var(--bg-soft)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.variants{margin:12px 0 18px}
+.variants button{border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--bg);color:var(--muted);font-size:12.8px;font-weight:500;transition:all .14s}
+.variants button:hover{border-color:var(--line-strong);color:var(--ink)}
+.variants button[aria-selected=true]{background:var(--accent-soft);border-color:var(--accent-bd);color:var(--accent);font-weight:600}
+.has-sim-dot{display:inline-block;width:5px;height:5px;border-radius:99px;background:var(--accent);margin-left:5px;vertical-align:middle}
+
+/* Model Header + Metrics */
+.model{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px 24px;margin-bottom:14px}
+.model-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.contract-pill{font:500 11.5px/1.2 var(--mono);padding:3px 8px;border-radius:5px;background:var(--bg-soft);border:1px solid var(--line);color:var(--muted)}
+.caption{color:var(--muted);margin-top:5px;font-size:13.8px}
+.facts{display:flex;gap:16px;flex-wrap:wrap}
+.fact{border-left:1.5px solid var(--line-strong);padding-left:10px;display:grid;line-height:1.25}
+.fact strong{font:650 15.5px/1.2 var(--mono);color:var(--ink)}
+.fact small{color:var(--muted);margin-top:2px;font-size:11.5px}
+
+/* Layer Composition Bar */
+.layer-strip{margin-bottom:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:9px 13px;display:grid;gap:6px}
+.layer-strip-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted)}
+.layer-strip-head strong{color:var(--ink);font-size:12px;font-weight:600}
+.layer-bar{display:flex;height:7px;border-radius:99px;overflow:hidden;gap:2px;background:var(--bg-soft)}
+.layer-seg{height:100%;min-width:10px;border-radius:2px;opacity:.85}
+.layer-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.8px;color:var(--muted)}
+.layer-legend span{display:inline-flex;align-items:center;gap:5px}
+.layer-legend i{display:inline-block;width:8px;height:8px;border-radius:2px}
+
+/* Interactive CLI Switch Bar (Minimal, No Heavy Header) */
+.sim-bar{margin-bottom:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
+.sim-top{padding:8px 13px;background:var(--bg-soft);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.sim-title{font-size:12px;font-weight:650;color:var(--ink)}
+.sim-controls{display:flex;flex-wrap:wrap;gap:6px;padding:10px 13px;align-items:center}
+.sim-toggle{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;border:1px solid var(--line);background:var(--bg);font:500 12px/1.25 var(--mono);color:var(--ink-2);transition:all .14s}
+.sim-toggle:hover{border-color:var(--line-strong);color:var(--ink)}
+.sim-toggle[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sim-toggle.is-exp[aria-pressed=true]{background:var(--warn-bd);border-color:var(--warn-bd);color:#fff}
+.sim-select-group{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);padding:2px 5px;border:1px solid var(--line);border-radius:6px;background:var(--bg-soft)}
+.sim-select-group button{border:0;background:transparent;padding:3px 7px;border-radius:4px;font:500 11.5px/1.2 var(--mono);color:var(--muted)}
+.sim-select-group button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sim-warn{padding:8px 13px;background:var(--warn-bg);border-top:1px solid var(--line);border-left:3px solid var(--warn-bd);color:var(--warn-ink);font-size:12.5px;line-height:1.5}
+.sim-cmd{padding:7px 13px;border-top:1px solid var(--line);background:var(--bg-soft);display:flex;align-items:center;justify-content:space-between;gap:10px;font:11.8px/1.45 var(--mono);color:var(--muted)}
+.sim-cmd code{overflow-x:auto;white-space:nowrap;color:var(--ink-2);flex:1;padding-bottom:1px}
+.sim-copy{border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:5px;padding:3px 8px;font:500 11.5px/1.2 var(--sans);flex-shrink:0}
+.sim-copy:hover{border-color:var(--line-strong);color:var(--ink)}
+
+/* Main Diagram Sheet */
+.sheet{margin-bottom:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
+.sheet-head{padding:9px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line);background:var(--bg-soft)}
+.legend{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.tag{--tone:var(--keep);--wash:var(--keep-bg);display:inline-block;align-self:start;width:max-content;max-width:100%;border-radius:4px;padding:1.5px 6px;background:var(--wash);color:var(--tone);font:600 11px/1.4 var(--sans)}
+.int4{--tone:var(--int4);--wash:var(--int4-bg)}
+.int8{--tone:var(--int8);--wash:var(--int8-bg)}
+.fp{--tone:var(--fp);--wash:var(--fp-bg)}
+.opt{--tone:var(--opt);--wash:var(--opt-bg)}
+.warn-tag{--tone:var(--warn-ink);--wash:var(--warn-bg)}
+
+.graph{display:grid;grid-template-columns:1fr 1.25fr 1.45fr 1fr;gap:24px;padding:14px;background:var(--bg-canvas)}
+.stage{min-width:0;position:relative;display:grid;align-content:start;gap:7px}
+.stage:not(:last-child)::after{content:"→";position:absolute;top:44px;right:-19px;color:var(--faint);font-size:15px;font-weight:600}
+.stage-label{color:var(--muted);font-weight:600;font-size:11.5px;margin-bottom:1px}
+.node{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--keep-bd);border-radius:6px;padding:8px 10px;min-width:0;display:grid;gap:3px;transition:border-color .14s,background .14s}
+.node:hover{border-color:var(--line-strong)}
+.node[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
+.node b{font-size:12.8px;line-height:1.35;overflow-wrap:anywhere;color:var(--ink);font-weight:600}
+.node small{color:var(--muted);font-size:11.5px;line-height:1.35;overflow-wrap:anywhere}
+.node-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.branch{margin-left:9px;position:relative}
+.branch::before{content:"";position:absolute;width:6px;height:10px;left:-9px;top:5px;border:solid var(--line-strong);border-width:0 0 1px 1px}
+.node.t-i4{border-left-color:var(--int4-bd)}
+.node.t-i8{border-left-color:var(--int8-bd)}
+.node.t-float{border-left-color:var(--fp-bd)}
+.node.t-opt{border-left-color:var(--opt-bd)}
+.node.t-warn{border-left-color:var(--warn-bd)}
+
+.detail{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;padding:11px 14px;border-top:1px solid var(--line);background:var(--bg)}
+.detail-head{display:inline-flex;align-items:center;gap:7px;flex-shrink:0}
+.detail strong{color:var(--ink);font-size:13.5px;font-weight:650}
+.detail p{color:var(--muted);font-size:13px;overflow-wrap:anywhere;flex:1;min-width:220px}
+.scope{padding:7px 14px;border-top:1px solid var(--line);font-size:11.8px;color:var(--faint);background:var(--bg-soft)}
+
+.route{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.route li{padding:10px 13px;min-width:0;overflow-wrap:anywhere}
+.route li+li{border-left:1px solid var(--line)}
+.route b{display:block;font-size:12px;color:var(--ink);font-weight:600;margin-bottom:3px}
+.route p{font-size:12.5px;color:var(--muted);line-height:1.5}
+
+.refs{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;padding-top:2px;font-size:12.5px;color:var(--muted)}
+.refs code{color:var(--faint);font-size:11.8px}
+
+/* Explicit Dark Mode Surface Guarantees */
+html[data-theme="dark"] body{background:#16171a;color:#d4d4d8}
+html[data-theme="dark"] .variants button:not([aria-selected=true]),
+html[data-theme="dark"] .node:not([aria-pressed=true]),
+html[data-theme="dark"] .sim-toggle:not([aria-pressed=true]),
+html[data-theme="dark"] .sim-copy{background:#1e2025;color:#d4d4d8;border-color:#2b2d36}
+html[data-theme="dark"] .tabs button:not([aria-selected=true]){background:transparent;color:#9ca3af}
+
+/* Responsive */
+@media(max-width:960px){
+  .model{grid-template-columns:1fr}
+  .graph{gap:18px;padding:12px}
+  .stage:not(:last-child)::after{right:-15px}
+  .wrap{width:calc(100% - 28px)}
+}
+@media(max-width:680px){
+  .wrap{width:calc(100% - 20px)}
+  .hero{padding:14px 0 18px}
+  .shell{padding:12px 0 18px}
+  .tabs button,.variants button{padding:4px 9px;font-size:12.5px}
+  .graph,.route{grid-template-columns:1fr}
+  .stage{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stage.is-single{grid-template-columns:1fr}
+  .stage-label{grid-column:1/-1}
+  .stage:not(:last-child)::after{content:"↓";top:auto;bottom:-18px;left:0;right:0;text-align:center;font-size:14px}
+  .branch{margin-left:0}
+  .branch::before{display:none}
+  .route li+li{border-left:0;border-top:1px solid var(--line)}
+  .fact strong{font-size:14.5px}
+}
+@media print{
+  .tabs,.variants,.sim-copy,.theme-pill{display:none}
+  .sheet{break-inside:avoid}
+  .wrap{width:100%}
+}
+
+/* Embedded Mode — Seamless White / Dark Fit */
+html.embedded body{background:#ffffff}
+html.embedded[data-theme="dark"] body{background:#16171a}
+html.embedded .hero{display:none}
+html.embedded .wrap{width:100%;padding:0 16px}
+html.embedded .shell{padding:14px 0 12px}
+html.embedded .model{margin-bottom:10px}
+html.embedded .variants{margin:9px 0 12px}
+html.embedded .facts:empty{display:none}
+html.embedded .graph{gap:18px;padding:12px}
+html.embedded .stage:not(:last-child)::after{right:-15px}
+@media(max-width:680px){html.embedded .wrap{padding:0 10px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <span>HYGON-AI / one-click-quant · main@9171d1f</span>
+      <div class="top-actions">
+        <a href="../one-click-quant.html#architecture">← 返回笔记全文</a>
+        <button type="button" class="theme-pill" id="standalone-theme">切换主题</button>
+      </div>
+    </div>
+    <h1>模型架构与量化路径图解</h1>
+    <p>选择 7 大模型族与 20 个版本，点击模块查看加载与融合约束；带青色圆点的版本支持真实 CLI 开关联动模拟。</p>
+  </div>
+</header>
+
+<main class="wrap shell" id="app-root">
+  <nav class="tabs" id="families" role="tablist" aria-label="模型族"></nav>
+  <section id="family-panel" role="tabpanel">
+    <div class="variants" id="variants" role="tablist" aria-label="模型版本"></div>
+    <section id="model-panel" role="tabpanel">
+      <div class="model">
+        <div>
+          <div class="model-title-row">
+            <h2 id="name"></h2>
+            <span id="contract" class="contract-pill"></span>
+          </div>
+          <p id="caption" class="caption"></p>
+        </div>
+        <div id="facts" class="facts"></div>
+      </div>
+
+      <div class="layer-strip" id="layer-strip" hidden>
+        <div class="layer-strip-head">
+          <strong id="layer-title">主干层结构分布</strong>
+          <span id="layer-total"></span>
+        </div>
+        <div class="layer-bar" id="layer-bar"></div>
+        <div class="layer-legend" id="layer-legend"></div>
+      </div>
+
+      <section class="sim-bar" id="sim-bar" hidden aria-label="量化方案与 CLI 开关模拟">
+        <div class="sim-top">
+          <span class="sim-title">CLI 开关 / 阶段联动模拟</span>
+          <span id="sim-hint" style="font-size:12px;color:var(--muted)">切换参数观察模块精度变化</span>
+        </div>
+        <div class="sim-controls" id="sim-controls"></div>
+        <div class="sim-warn" id="sim-warn" hidden></div>
+        <div class="sim-cmd">
+          <code id="sim-cmd-text"></code>
+          <button type="button" class="sim-copy" id="sim-copy">复制命令</button>
+        </div>
+      </section>
+
+      <section class="sheet" aria-labelledby="figure-title">
+        <div class="sheet-head">
+          <h3 id="figure-title">主干模块与量化范围</h3>
+          <div id="legend" class="legend" aria-label="精度图例"></div>
+        </div>
+        <div id="graph" class="graph"></div>
+        <div id="detail" class="detail" aria-live="polite"></div>
+        <p class="scope">箭头表示主干执行流；带折角线的并列节点为分支或辅助路径。精度标签指示权重，激活与 KV Cache 精度由运行配置决定。</p>
+      </section>
+
+      <section class="sheet" aria-labelledby="export-title">
+        <div class="sheet-head"><h3 id="export-title">权重转换与推理加载管线</h3></div>
+        <ol id="route" class="route"></ol>
+      </section>
+
+      <footer class="refs" id="refs"></footer>
+    </section>
+  </section>
+  <noscript>此图解的模型切换需要浏览器启用 JavaScript。</noscript>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  const commit = '9171d1f7171d5394e4be6154c1f42206d1eaac49';
+  const repo = 'https://github.com/HYGON-AI/one-click-quant';
+  const configs = 'https://huggingface.co/';
+
+  const descriptions = {
+    i4:    ['int4', 'INT4 权重'],
+    i8:    ['int8', 'INT8 权重'],
+    float: ['fp', 'FP8 / 浮点低比特'],
+    keep:  ['keep', 'BF16 / 保留'],
+    opt:   ['opt', '按方案配置'],
+    warn:  ['warn-tag', '实验项 / 有约束']
+  };
+
+  const node = (name, subtitle, type, detail, branch = false) => ({ name, subtitle, type, detail, branch });
+  const entry = (extra) => [
+    node('Token Embedding', '文本输入', 'keep', '词嵌入独立于 Attention 和 FFN 投影匹配规则，通常沿用源精度。'),
+    ...(extra ? [node(extra, '独立分支', 'keep', '该分支的权重应单独核对模型配置、量化规则和加载器。', true)] : [])
+  ];
+  const exit = (draft, detail, draftType = 'opt') => [
+    node('LM Head', '输出 logits', 'keep', '核对输出头和词嵌入的权重共享声明，避免导出后键名或 dtype 变化。'),
+    ...(draft ? [node(draft, '草稿路径', draftType, detail, true)] : [])
+  ];
+  const attention = (name, subtitle, detail, type = 'opt') => node(name, subtitle, type, detail);
+  const dense = (subtitle, detail, type = 'opt') => node('Dense MLP', subtitle, type, detail);
+  const router = (subtitle) => node('MoE 路由', subtitle, 'keep', 'Router (mlp.gate / ffn.gate) 决定 token 到专家的离散分派，必须保持高精度以避免路由偏移。');
+  const expert = (subtitle, detail, type = 'i4') => node('路由专家', subtitle, type, detail, true);
+  const shared = (subtitle, detail, type = 'opt') => node('共享专家', subtitle, type, detail, true);
+
+  const model = (cfg) => cfg;
+
+  const models = [
+    ['GLM', 'glm', [
+      model({
+        name: 'GLM-5.3',
+        contract: 'compressed-tensors · int32 (8-in-1)',
+        caption: '78 层 MLA + DSA 与 MoE 文本主干 + 1 层 MTP。scale 预舍入 BF16 保证量化/反量化位级一致。',
+        facts: [['78', '文本层'], ['3 / 75', 'Dense / MoE'], ['256 → 8', '路由专家'], ['1', 'MTP 层']],
+        layers: [
+          { label: 'Dense MLP (L0–2)', count: 3, color: '#54a583' },
+          { label: 'MoE · MLA + DSA (L3–77)', count: 75, color: '#d5a44b' },
+          { label: 'MTP (L78 → model.decoder)', count: 1, color: '#a27bc4' }
+        ],
+        sim: {
+          hint: '切换 --mtp-int4 观察 MTP 草稿专家位宽变化',
+          defaults: { mtpInt4: false },
+          controls: [
+            { key: 'mtpInt4', type: 'toggle', label: '--mtp-int4（MTP 路由专家降为 INT4）' }
+          ],
+          cmd: s => 'python examples/glm/quantize_glm5_3_int4_channel.py --input-dir /models/GLM-5.3 --output-dir /models/GLM-5.3-W4A8' + (s.mtpInt4 ? ' --mtp-int4' : ''),
+          buildGraph: s => [
+            entry(),
+            [
+              attention('MLA 投影', 'q_a/q_b/kv_a/o INT8', 'q_a_proj 与 kv_a_proj_with_mqa 运行时融合为 fused_qkv_a_proj_with_mqa，必须同为 INT8；kv_b_proj 保持 BF16。', 'i8'),
+              attention('DSA Indexer', 'wq_b / wk INT8', 'Full Indexer 层 (0-2,6,10..74,78) 的 wq_b/wk 走 INT8；CUDA 上需设 SGLANG_DISABLE_DSA_INDEXER_FUSION=1 避免与 weights_proj 融合冲突。', 'i8')
+            ],
+            [
+              dense('前 3 层 (L0–2)', 'Dense gate/up/down 逐输出通道对称量化为 INT8（FP32 scale）。', 'i8'),
+              router('后续 75 层 MoE'),
+              expert('主干 INT4 packed', 'L3–77 路由专家按通道对称量化（scale 预舍入 BF16），8 个 int4 打包入 int32。', 'i4'),
+              shared('共享专家 INT8', '与路由专家精度不同，必须独立于 FusedMoE（非自动平台加 --disable-shared-experts-fusion）。', 'i8')
+            ],
+            exit(
+              'MTP · layers.78',
+              s.mtpInt4
+                ? '已开启 --mtp-int4：MTP 路由专家同步走 INT4，并在 config_groups 中显式加入 model.decoder.mlp.experts.* 匹配目标。'
+                : '默认关闭 --mtp-int4：MTP 路由专家保留 INT8 以守护投机解码接受率；运行时映射到 model.decoder.*。',
+              s.mtpInt4 ? 'i4' : 'i8'
+            )
+          ]
+        },
+        route: [
+          'BF16 或分块 FP8 权重',
+          '浮点直接量化，FP8 按源块反量化；INT4 scale 预舍入 BF16。',
+          '主干专家 INT4 (int32) + 共享专家/Dense/MLA 指定投影 INT8。',
+          '核对 fused_qkv_a、禁用共享专家融合与 MTP model.decoder.* 映射。'
+        ],
+        config: 'zai-org/GLM-5.3/blob/main/config.json',
+        source: 'glm/quantize_glm5_3_int4_channel.py'
+      }),
+      model({
+        name: 'GLM-5.3-Flash',
+        contract: 'compressed-tensors · int32 (8-in-1)',
+        caption: '45 层混合注意力（34 层 KDA 线性 + 11 层 DSA 稀疏）+ 视觉分支，从官方 FP8 128×128 转换。',
+        facts: [['45', '文本层'], ['34 / 11', 'KDA / DSA'], ['288 → 8', '路由专家']],
+        layers: [
+          { label: 'KDA 线性注意力 (34 层)', count: 34, color: '#54a583' },
+          { label: 'DSA 稀疏注意力 (11 层)', count: 11, color: '#7195d8' },
+          { label: 'MTP (L45)', count: 1, color: '#a27bc4' }
+        ],
+        sim: {
+          hint: '组合推荐开关查看各注意力分支精度变化',
+          defaults: { linearInt8: true, indexerInt8: true, mtpInt4: false },
+          controls: [
+            { key: 'linearInt8', type: 'toggle', label: '--linear-attn-int8 (KDA qkvo)' },
+            { key: 'indexerInt8', type: 'toggle', label: '--indexer-int8' },
+            { key: 'mtpInt4', type: 'toggle', label: '--mtp-int4' }
+          ],
+          cmd: s => 'python examples/glm/quantize_glm5_3_flash_int4_channel.py --input-dir /path/GLM-5.3-Flash --output-dir /path/out --no-mla-to-bf16'
+            + (s.linearInt8 ? ' --linear-attn-int8 --kda-int8-scope qkvo' : '')
+            + (s.indexerInt8 ? ' --indexer-int8' : '')
+            + (s.mtpInt4 ? ' --mtp-int4' : ''),
+          buildGraph: s => [
+            entry('视觉编码器'),
+            [
+              attention(
+                'KDA 线性注意力',
+                s.linearInt8 ? '34 层 · Q/K/V/O INT8' : '34 层 · 保留 BF16',
+                s.linearInt8
+                  ? '已开启 --linear-attn-int8：KDA 的 Q/K/V/O 线性投影转 INT8；5 个门控、conv1d、A_log、dt_bias 始终保留 BF16/FP32。'
+                  : '关闭线性注意力 INT8 时，KDA 全投影保留 BF16；门控、卷积与状态参数同样保留。',
+                s.linearInt8 ? 'i8' : 'keep'
+              ),
+              attention(
+                'MLA + DSA Indexer',
+                s.indexerInt8 ? '11 层 · MLA & Indexer INT8' : '11 层 · Indexer 保留',
+                s.indexerInt8
+                  ? 'MLA 4 投影及 Indexer wq_b/wk 转 INT8，kv_b_proj 保持 BF16。'
+                  : 'MLA 4 投影为 INT8，Indexer 权重保留 BF16。',
+                s.indexerInt8 ? 'i8' : 'opt'
+              )
+            ],
+            [
+              dense('前 3 层 (L0–2)', 'Dense MLP gate/up/down 走 INT8 W8A8。', 'i8'),
+              router('L3–44 MoE 层'),
+              expert('主干 36288 张量 INT4', '288 专家 × 3 矩阵 × 42 层全部打包为 int32 INT4 W4A8。', 'i4'),
+              shared('共享专家 INT8', '共享专家走 INT8 W8A8 channelwise。', 'i8')
+            ],
+            exit(
+              'MTP · L45',
+              s.mtpInt4 ? '开启 --mtp-int4：L45 MTP 路由专家同步压为 INT4。' : '默认 L45 MTP 专家保持 INT8 W8A8，守护投机解码接受率。',
+              s.mtpInt4 ? 'i4' : 'i8'
+            )
+          ]
+        },
+        route: [
+          '官方 FP8 E4M3 (128×128)',
+          '按 128×128 block scale 反量化并分类 KDA/DSA/专家/视觉。',
+          '主干专家 INT4 (int32)，开关控制 KDA/Indexer/MTP 档位。',
+          '由 W4A8 + W8A8 双 loader 原生加载，验证 KDA 状态与 MTP。'
+        ],
+        config: 'zai-org/GLM-5.3-Flash/blob/main/config.json',
+        source: 'glm/quantize_glm5_3_flash_int4_channel.py'
+      })
+    ]],
+
+    ['DeepSeek', 'deepseek', [
+      model({
+        name: 'DeepSeek-V3',
+        contract: '模板注册 · Channel INT8 / FP8',
+        caption: '61 层 MLA / MoE 主干，由 quant_templates.yaml 直接注册 FP8 block → Channel INT8 / FP8 模板。',
+        facts: [['61', '文本层'], ['3 / 58', 'Dense / MoE'], ['256 → 8', '路由专家']],
+        layers: [
+          { label: 'Dense MLP (L0–2)', count: 3, color: '#54a583' },
+          { label: 'MoE · MLA (L3–60)', count: 58, color: '#7195d8' },
+          { label: 'MTP', count: 1, color: '#a27bc4' }
+        ],
+        graph: [
+          entry(),
+          [attention('MLA', '低秩 KV', '按模板规则转换选定投影，核对融合 Q/KV 投影的权重与逐通道 scale。', 'opt')],
+          [dense('前 3 层', 'Dense 线性投影按模板从 FP8 block 重算逐通道 scale。', 'opt'), router('后续 58 层 MoE'), expert('FP8 Block → INT8/FP8', '解码 128×128 块后重算输出通道 scale。', 'opt'), shared('单独匹配', '核对共享专家对应投影与排除清单。', 'opt')],
+          exit('MTP', '确认模板对 MTP 额外层的覆盖范围，独立验证投机解码加载。')
+        ],
+        route: [
+          '分块 FP8 (128×128)',
+          '按源 block scale 还原浮点工作精度。',
+          '选定投影导出逐通道 INT8 或 FP8。',
+          '核对运行时逐通道 scale 与 GEMM kernel 分发。'
+        ],
+        config: 'deepseek-ai/DeepSeek-V3/blob/main/config.json'
+      }),
+      model({
+        name: 'DeepSeek-V4-Pro-0813',
+        contract: 'Channel FP8 / 混合 INT4 双入口',
+        caption: '61 层 384 选 6 MoE，长上下文注意力拆分为稀疏与重压缩路径。',
+        facts: [['61', '文本层'], ['384 → 6', '路由专家']],
+        layers: [
+          { label: 'MoE 主干 · 稀疏 + 重压缩注意力 (61 层)', count: 61, color: '#d5a44b' }
+        ],
+        graph: [
+          entry(),
+          [attention('稀疏注意力', '候选索引', '单独核对索引投影量化范围与引擎支持。'), attention('重压缩注意力', '压缩 KV', '权重位宽与压缩 KV 存储精度为独立配置。')],
+          [router('MoE 层'), expert('Channel FP8 / 混合 INT4', '两套独立入口产物，分别核对导出契约。', 'opt'), shared('单独匹配', '共享专家与路由专家分开选层。')],
+          exit()
+        ],
+        route: [
+          'V4-Pro checkpoint',
+          '按入口脚本识别原生低比特布局与 scale。',
+          '导出 Channel FP8 或混合 INT4 产物。',
+          '复核长上下文注意力与目标低比特专家算子。'
+        ],
+        config: 'deepseek-ai/DeepSeek-V4-Pro-0813/blob/main/config.json'
+      }),
+      model({
+        name: 'DeepSeek-V4.1-Flash',
+        contract: 'compressed-tensors · 多 config_groups',
+        caption: '40 层 CSA2 + Engram + 3 层 DSpark 草稿，从原生 MXFP4 + FP8 (32×32 ue8m0) 转换。',
+        facts: [['40', '主干层'], ['384 → 6', '路由专家'], ['3', 'DSpark 草稿层']],
+        layers: [
+          { label: '主干 MoE · CSA2 + Engram (L0–39)', count: 40, color: '#d5a44b' },
+          { label: 'DSpark 草稿 (运行时映射 L40–42)', count: 3, color: '#a27bc4' }
+        ],
+        sim: {
+          hint: '体验三级 CLI 开关与 DSpark 草稿三档显存权衡',
+          defaults: { p2: false, p3: false, woa: false, mtp: 'int4' },
+          controls: [
+            { key: 'p2', type: 'toggle', label: '--int8-p2 (wq_a/wkv/wq_b)' },
+            { key: 'p3', type: 'toggle', label: '--int8-p3 (wo_b/indexer/engram)' },
+            { key: 'woa', type: 'toggle', label: '--int8-wo-a (实验)', exp: true },
+            { key: 'mtp', type: 'select', label: '--mtp-experts', options: [
+              ['int4', 'int4 (6.34G)'],
+              ['int8', 'int8 (12.67G)'],
+              ['bf16', 'bf16 (25.31G)']
+            ]}
+          ],
+          warn: s => s.woa
+            ? '实验项提示：stock vLLM 与 stock sglang 均不支持 INT8 wo_a。wo_a 带 is_bmm=True 走手写 BMM 路径，未打 _DequantInt8WoAMethod 补丁或自研 INT8 分组 BMM kernel 会在 profile_run 首次前向抛 view size 报错崩溃。'
+            : '',
+          cmd: s => 'python examples/deepseek/quantize_deepseek_v4_1_flash_mixed_int4_int8.py --input-dir /path/DS-V4.1-Flash --output-dir /path/out'
+            + (s.p2 ? ' --int8-p2' : '')
+            + (s.p3 ? ' --int8-p3' : '')
+            + (s.woa ? ' --int8-wo-a' : '')
+            + (s.mtp !== 'int4' ? ' --mtp-experts ' + s.mtp : ''),
+          buildGraph: s => [
+            [
+              ...entry(),
+              node(
+                'Engram 条件记忆',
+                s.p3 ? 'embed 原 FP8 · wkv INT8' : 'embed 原 FP8 · wkv BF16',
+                s.p3 ? 'i8' : 'float',
+                'engram.embed 必须原样透传 FP8 + 裸 .scale；engram.wkv 在开启 --int8-p3 后转 INT8，需关注归一化门控 + Triton kernel 精度。',
+                true
+              )
+            ],
+            [
+              attention(
+                'CSA2 输入投影 (wq_a/wkv/wq_b)',
+                s.p2 ? '主干+草稿同档 INT8' : '保留 BF16',
+                s.p2
+                  ? '已开启 --int8-p2：主干与 DSpark 草稿同转 INT8！因为草稿运行时注册在 layers.40..42，若不同档会导致草稿静默截断、接受率塌到 0。注意 wq_a+wkv 融合为 fused_wqa_wkv。'
+                  : '默认关闭 --int8-p2：wq_a/wkv/wq_b 反量化为 BF16，由兜底 ignore 同时覆盖主干与草稿。',
+                s.p2 ? 'i8' : 'keep'
+              ),
+              attention(
+                '输出与 Indexer (wo_b / indexer.wq_b)',
+                s.p3 ? 'INT8 (--int8-p3)' : '保留 BF16',
+                s.p3
+                  ? '已开启 --int8-p3：wo_b 与 indexer.wq_b 转 INT8（需验收 DSA sparse top-k 位置一致性）。indexer.wk/weights_proj 始终保留 BF16。'
+                  : '默认关闭 --int8-p3：wo_b、indexer.wq_b 保留 BF16。',
+                s.p3 ? 'i8' : 'keep'
+              ),
+              attention(
+                '分组输出投影 wo_a',
+                s.woa ? 'INT8 (需引擎补丁!)' : '安全保留 BF16',
+                s.woa
+                  ? '已开启 --int8-wo-a：需在 vLLM 打运行时 dequant 补丁或提供 INT8 分组 BMM kernel，stock 引擎会直接崩溃。'
+                  : '默认保持 BF16，跨平台绕开 is_bmm=True 手写 o_proj 仅支持 fp8/bf16 的限制。',
+                s.woa ? 'warn' : 'keep'
+              )
+            ],
+            [
+              router('MoE 层 (ffn.gate)'),
+              expert('主干 MXFP4 → INT4', '默认 P1 开启：原生 MXFP4 (E2M1+E8M0, block 32) 解码后重编码为 compressed-tensors INT4；运行时不得走硬编码 MegaMoE 后端。', 'i4'),
+              shared('共享专家 FP8 → INT8', '默认 P1 开启：原生 FP8 block 32×32 转逐通道 INT8（标准 SwiGLU FFN）。', 'i8')
+            ],
+            exit(
+              'DSpark 草稿专家 (' + s.mtp.toUpperCase() + ')',
+              s.mtp === 'int4'
+                ? '默认 int4（约 6.34 GiB，与原生 MXFP4 体积中性）：若实测投机接受率 α 退化，可无痛升档至 int8 或 bf16。'
+                : s.mtp === 'int8'
+                  ? '升档至 int8（约 12.67 GiB，较原 4bit 翻倍）：用于改善草稿预测质量与接受率 α。'
+                  : '升档至 bf16（约 25.31 GiB，较原 4bit 3.76×）：草稿精度天花板，用显存换取最高接受率。',
+              s.mtp === 'int4' ? 'i4' : (s.mtp === 'int8' ? 'i8' : 'keep')
+            )
+          ]
+        },
+        route: [
+          '原生 MXFP4 + FP8 (32×32)',
+          '按模块解码为 FP32；engram.embed 原样透传。',
+          'P1 专家 INT4 + 共享 INT8；P2/P3/草稿按开关扩展。',
+          '核对 layers.40..42 草稿同档、绕开 MegaMoE 与 wo_a 限制。'
+        ],
+        config: 'deepseek-ai/DeepSeek-V4.1-Flash',
+        source: 'deepseek/quantize_deepseek_v4_1_flash_mixed_int4_int8.py'
+      })
+    ]],
+
+    ['Hy4', 'hy4', [
+      model({
+        name: 'Hy4',
+        contract: 'compressed-tensors · int32 (8-in-1)',
+        caption: '1 Dense + 77 MoE 门控 MLA/DSA + Hyper-Connections + DFly2 草稿，拆分 3D 融合专家张量。',
+        facts: [['78', '文本层'], ['1 / 77', 'Dense / MoE']],
+        layers: [
+          { label: 'Dense (L0)', count: 1, color: '#54a583' },
+          { label: 'MoE · 门控 MLA/DSA (L1–77)', count: 77, color: '#d5a44b' },
+          { label: 'DFly2 草稿', count: 2, color: '#a27bc4' }
+        ],
+        sim: {
+          hint: '默认仅压主干路由专家 INT4，按需叠加 INT8 开关',
+          defaults: { mla: false, mlp: false, dfly: false, idx: false, gate: false },
+          controls: [
+            { key: 'mla', type: 'toggle', label: '--int8-mla' },
+            { key: 'mlp', type: 'toggle', label: '--int8-mlp' },
+            { key: 'dfly', type: 'toggle', label: '--int8-dfly' },
+            { key: 'idx', type: 'toggle', label: '--int8-indexer-wq-b' },
+            { key: 'gate', type: 'toggle', label: '--int8-linear-gate (实验)', exp: true }
+          ],
+          warn: s => s.gate
+            ? '性能提示：HPC 融合 gated-MLA 内核硬性要求 BF16 linear_gate。开启 --int8-linear-gate 会退回 eager 模式的 linear + sigmoid + mul，吞吐可能明显下降。'
+            : '',
+          cmd: s => 'python examples/hy4/quantize_hy4_mixed_int4_int8.py --input-dir /models/Hy4 --output-dir /models/Hy4-W4A8'
+            + (s.mla ? ' --int8-mla' : '')
+            + (s.mlp ? ' --int8-mlp' : '')
+            + (s.dfly ? ' --int8-dfly' : '')
+            + (s.idx ? ' --int8-indexer-wq-b' : '')
+            + (s.gate ? ' --int8-linear-gate' : ''),
+          buildGraph: s => [
+            entry('视觉编码器'),
+            [
+              attention(
+                '门控 MLA (q_a/kv_a/q_b/kv_b/o)',
+                s.mla ? 'INT8 (--int8-mla)' : '保留 BF16',
+                s.mla
+                  ? '已开启 --int8-mla：q_a 与 kv_a 在 vLLM 中融合为 fused_qkv_a_proj，因此同开同关。主干正则带 ^(?!.*dfly_layers) 防止误匹配草稿。'
+                  : '默认保留 BF16；若只想压 L1–77 的 o_proj 也可单独用 --int8-o-proj。',
+                s.mla ? 'i8' : 'keep'
+              ),
+              attention(
+                'DSA Indexer (wq_b)',
+                s.idx ? 'INT8' : '保留 BF16',
+                s.idx ? '已开启 --int8-indexer-wq-b；indexer.wk 默认不量化（stock vLLM wk_weights_proj 显式 quant_config=None）。' : '默认保留 BF16；weights_proj 永不量化。',
+                s.idx ? 'i8' : 'keep'
+              ),
+              attention(
+                'Attention linear_gate',
+                s.gate ? 'INT8 (退回 eager!)' : 'BF16 (命中融合内核)',
+                s.gate ? '实验项已开启：L1–77 linear_gate 改为 INT8，触发 gated-MLA 融合路径退化为 eager。' : '保持 BF16 以命中 HPC 融合 gated-MLA 内核（区别于 MoE 路由器 mlp.gate）。',
+                s.gate ? 'warn' : 'keep'
+              )
+            ],
+            [
+              dense('首层 L0', s.mlp ? '已开启 --int8-mlp：L0 Dense MLP 转为 INT8。' : '默认保留 BF16。', s.mlp ? 'i8' : 'keep'),
+              router('后续 77 层 MoE'),
+              expert('3D 融合专家拆分 INT4', '从 gate_up_proj[E,2I,H] 和 down_proj[E,H,I] 拆为逐专家 2D 矩阵，打包为 int32 INT4 W4A8。', 'i4'),
+              shared('共享专家', s.mlp ? '已开启 --int8-mlp：共享专家转 INT8。' : '默认保留 BF16。', s.mlp ? 'i8' : 'keep')
+            ],
+            exit(
+              'DFly2 草稿',
+              s.dfly
+                ? '已开启 --int8-dfly：dfly_layers 的 MLA、linear_gate、dense MLP 与 hidden_correction 转 INT8；mtp_fusion 与 confidence_head 永留 BF16。'
+                : '默认 DFly2 全保留 BF16，复用主干 KV 与稀疏索引。注意 sglang/vLLM 默认 dfly 校验仅放行 FP8/MXFP4。',
+              s.dfly ? 'i8' : 'keep'
+            )
+          ]
+        },
+        route: [
+          'BF16 3D 融合专家',
+          '沿专家维与 Gate/Up 维拆分并重命名。',
+          '主干专家 INT4，各开关独立控制 MLA/MLP/DFly INT8。',
+          '核对 gated-MLA 融合、dfly 校验补丁与 scale 命名约定。'
+        ],
+        config: 'https://github.com/Tencent-Hunyuan/Hy4',
+        source: 'hy4/quantize_hy4_mixed_int4_int8.py'
+      }),
+      model({
+        name: 'Hy4-Flash',
+        contract: '混合 INT4 / FP8 示例',
+        caption: '1 Dense + 41 MoE，稀疏注意力与滑窗 SWA 交错，含 Engram 与 DFly2。',
+        facts: [['42', '文本层'], ['1 / 41', 'Dense / MoE']],
+        layers: [
+          { label: 'Dense (L0)', count: 1, color: '#54a583' },
+          { label: 'MoE · 稀疏 + SWA 交错 + Engram (L1–41)', count: 41, color: '#d5a44b' },
+          { label: 'DFly2', count: 2, color: '#a27bc4' }
+        ],
+        graph: [
+          [...entry(), node('Engram', '条件记忆', 'opt', '分别核对记忆表与主干相连投影的保留范围。', true)],
+          [attention('稀疏注意力', '候选位置筛选', 'Index 与 KV 路径分别核对。'), attention('SWA', '滑动窗口', '滑窗与稀疏层的 loader 和 kernel 分别确认。')],
+          [dense('首层 L0', '可选 INT8 线性范围按脚本参数控制。'), router('后续 41 层 MoE'), expert('主干专家 INT4', '按 Flash 脚本规则压缩路由专家。'), shared('另行选层', '共享专家独立匹配。')],
+          exit('DFly2', '验证投机解码下主干稀疏索引与 KV 复用加载；Flash 脚本提供 DFly INT4/INT8/BF16 选择。')
+        ],
+        route: [
+          'Hy4-Flash checkpoint',
+          '按源架构索引定位专家、SWA 与稀疏层。',
+          '按示例脚本配置专家与 DFly 目标位宽。',
+          '分别验证两类注意力与 DFly2 复用路径。'
+        ],
+        config: 'https://github.com/Tencent-Hunyuan/Hy4-flash',
+        source: 'hy4/quantize_hy4_flash_mixed_int4_int8.py'
+      }),
+      model({
+        name: 'Hy4-Preview',
+        contract: 'MXFP8 源 → 混合 INT4 / INT8',
+        caption: '面向 MXFP8 源 checkpoint，允许把主干专家或 MTP 专家独立提升到 INT8。',
+        facts: [['MXFP8', '源格式'], ['独立档位', 'MTP 专家']],
+        graph: [
+          entry(),
+          [attention('主干注意力', '按 Preview 规则', '按 Preview 源参数名与 MXFP8 block scale 解码。')],
+          [router('MoE 层'), expert('MXFP8 源专家', '按 microscaling block scale 恢复后转目标 INT4 或 INT8。'), shared('独立匹配', '对照 Preview 脚本张量匹配规则。')],
+          exit('MTP', 'MTP 专家显式预留单独精度档位（可提至 INT8）。')
+        ],
+        route: [
+          'MXFP8 checkpoint',
+          '识别 Preview 源参数及 microscaling scale。',
+          '主干专家与 MTP 各自导出目标精度。',
+          '对照导出量化声明验证推理加载。'
+        ],
+        config: null,
+        source: 'hy4/quantize_hy4_preview_mixed_int4_int8.py'
+      })
+    ]],
+
+    ['Kimi', 'kimi', [
+      model({
+        name: 'Kimi K2.5',
+        contract: '根模板 · W4 → Channel INT8 / FP8',
+        caption: '61 层多模态 MLA + MoE 主干，通过 KimiK25ForConditionalGeneration 模板转换。',
+        facts: [['61', '文本层'], ['1 / 60', 'Dense / MoE'], ['384 → 8', '路由专家']],
+        layers: [
+          { label: 'Dense (L0)', count: 1, color: '#54a583' },
+          { label: 'MoE · MLA (L1–60)', count: 60, color: '#7195d8' }
+        ],
+        graph: [
+          entry('视觉编码器'),
+          [attention('MLA', '低秩 KV', '按模板核对 Attention 与视觉分支排除范围。')],
+          [dense('首层 L0', 'Dense 投影与 MoE 专家分别匹配。'), router('后续 60 层 MoE'), expert('W4 → INT8 / FP8', '解码源分组 W4 后重算逐通道 INT8 或 FP8。', 'opt'), shared('单独匹配', '核对共享分支覆盖范围。')],
+          exit()
+        ],
+        route: [
+          '原生 W4 checkpoint',
+          '匹配 KimiK25ForConditionalGeneration 模板并解码。',
+          '导出逐通道 INT8 或 FP8。',
+          '验证 Linear 与 FusedMoE 目标 dtype 加载。'
+        ],
+        config: 'moonshotai/Kimi-K2.5/blob/main/config.json'
+      }),
+      model({
+        name: 'Kimi-K3',
+        contract: 'SlimQuant · int8 2-in-1 (scale/16)',
+        caption: '93 层 896 选 16 超大规模 MoE + KDA + Attention Residuals，支持纯专家转换与预处理两段式路线。',
+        facts: [['93', '文本层'], ['896 → 16', '路由专家'], ['2', '共享专家']],
+        layers: [
+          { label: 'Dense (L0)', count: 1, color: '#54a583' },
+          { label: 'MoE · KDA + Attn Residuals (L1–92)', count: 92, color: '#d5a44b' }
+        ],
+        graph: [
+          entry('视觉编码器'),
+          [attention('Kimi Delta Attention', 'Attention Residuals', '纯专家脚本保留 Attention；公开混合模型另有 INT8 投影清单与 Flex SmoothQuant/AWQ-SSZ 预处理。', 'opt')],
+          [dense('首层 L0', '核对 Dense 投影在纯专家版与混合发布版中的差异。'), router('后续 92 层 MoE'), expert('MXFP4 → SlimQuant INT4', '解码 E2M1 + E8M0 (2^(val-127)，勿重复减2)，每两枚 INT4 打入 1 个 int8，scale = absmax/7/16。', 'i4'), shared('2 名共享专家', '纯专家脚本保留；公开混合发布另行定义。', 'opt')],
+          exit()
+        ],
+        route: [
+          '原生 MXFP4 (约 1.5T)',
+          '按 E2M1+E8M0 解码；可选先跑 QuaRot+Flex 浮点预处理。',
+          '专家输出 SlimQuant int8 2-in-1 (scale/16)；混合版另含 INT8。',
+          '核对 SlimQuant 解包契约与多分支算子分发。'
+        ],
+        config: 'moonshotai/Kimi-K3/blob/main/config.json',
+        source: 'kimi/kimi_k3_mxfp4_to_int4.py'
+      })
+    ]],
+
+    ['MiMo', 'mimo', [
+      ...[['MiMo-V2-Flash', 'XiaomiMiMo/MiMo-V2-Flash', 'MiMoV2FlashForCausalLM'], ['MiMo-V2.5', 'XiaomiMiMo/MiMo-V2.5', 'MiMoV2ForCausalLM']].map(([name, path, arch]) =>
+        model({
+          name,
+          contract: 'BF16 / Block FP8 → Channel',
+          caption: '48 层全局注意力与滑窗 SWA 交错，256 选 8 MoE。顶层架构签名 ' + arch + '。',
+          facts: [['48', '文本层'], ['256 → 8', '路由专家']],
+          layers: [
+            { label: 'MoE · 全局注意力 + 滑窗 SWA 交错 (48 层)', count: 48, color: '#7195d8' }
+          ],
+          graph: [
+            entry(),
+            [attention('全局注意力', '全上下文可见', '对照配置核对全局注意力层号与投影选层。'), attention('SWA', '滑动窗口', '核对对应版本的 QKV 布局与滑窗算子。')],
+            [router('MoE 层'), expert('按源格式分流', '区分 BF16 转 channel 与 FP8 block 转 channel 入口。', 'opt'), shared('独立匹配', '核对共享分支参数规则。')],
+            exit()
+          ],
+          route: [
+            'BF16 或分块 FP8',
+            '依架构签名与源 dtype 匹配脚本。',
+            '导出逐通道目标格式。',
+            '分别验证全局/SWA 与目标量化算子。'
+          ],
+          config: path + '/blob/main/config.json'
+        })
+      ),
+      model({
+        name: 'MiMo-V2.6-Flash-RL',
+        contract: 'compressed-tensors · 按源 dtype 分流',
+        caption: '48 层原生 MXFP4 + FP8 + BF16 混合源权重；源 TP 交错融合 QKV 按原 TP 分片独立解码再拆分。',
+        facts: [['48', '文本层'], ['256 → 8', '路由专家']],
+        layers: [
+          { label: 'MoE · 全局 + 滑窗 SWA (48 层)', count: 48, color: '#d5a44b' },
+          { label: 'MTP / 独立草稿', count: 2, color: '#a27bc4' }
+        ],
+        graph: [
+          entry(),
+          [attention('全局注意力 (TP 融合 QKV 拆分)', 'FP8 → INT8', '源融合 QKV 须按原 metadata.tp_size 分片各自解码，再输出标准独立 q_proj/k_proj/v_proj，禁止整矩阵广播 scale！', 'i8'), attention('SWA 滑窗注意力', 'FP8 → INT8', '分别核对全局与滑窗分支拆分后的 QKV shape 与键名。', 'i8')],
+          [router('MoE 层'), expert('MXFP4 (U8) → INT4', 'Layout.classify() 校验 packed U8 必须命中已知专家规则，数值解码 E2M1+E8M0 后重编码 INT4 W4A8。', 'i4'), shared('按源 dtype 自动分流', 'FP8 线性层转 INT8 W8A8，已有 BF16/FP32 原样保留。', 'i8')],
+          exit('MTP / 独立草稿', '旧 MTP 沿用同规则；独立投机解码子模型原样复制并单独记录配置。')
+        ],
+        route: [
+          'MXFP4 + FP8 + BF16/FP32',
+          '校验 index total_size，按原 TP 分片解码融合 QKV 与 MXFP4。',
+          'MXFP4 专家→INT4，FP8 线性→INT8，其余原样保留。',
+          '核对拆分后 Q/K/V shape 与草稿加载（另含 GPTQ 路线）。'
+        ],
+        config: 'XiaomiMiMo/MiMo-V2.6-Flash-RL/blob/main/config.json',
+        source: 'mimo/quantize_mimo_v26_flash_rl_int4_channel.py'
+      })
+    ]],
+
+    ['MiniMax', 'minimax', [
+      model({
+        name: 'MiniMax-M2.5',
+        contract: 'FP8 → BF16 → 无数据 W8A8 PTQ',
+        caption: '62 层 256 选 8 MoE + MTP，显式排除 LM Head、MoE gate 与路由分数修正项。',
+        facts: [['62', '文本层'], ['256 → 8', '路由专家']],
+        layers: [
+          { label: 'MoE 主干 (62 层)', count: 62, color: '#54a583' },
+          { label: 'MTP', count: 1, color: '#a27bc4' }
+        ],
+        graph: [
+          entry(),
+          [attention('Attention 线性层', 'W8A8 INT8', '先将源 FP8 转 BF16，再经无数据 W8A8 PTQ 量化选中 Linear。', 'i8')],
+          [router('保留 gate 与 e_score_correction_bias'), expert('W8A8 INT8', '按无数据 PTQ 匹配范围处理专家线性。', 'i8')],
+          exit('MTP', 'MTP 与主干配置一并核对。')
+        ],
+        route: [
+          'FP8 checkpoint',
+          '按源块反量化写出中间 BF16。',
+          '无数据 W8A8 PTQ（排除 gate/修正项/LM Head）。',
+          '核对 W8A8 GEMM 与路由偏置保留。'
+        ],
+        config: 'MiniMaxAI/MiniMax-M2.5/blob/main/config.json'
+      }),
+      model({
+        name: 'MiniMax-M3 / 3.1-Flash',
+        contract: 'SlimQuant INT4 (FP64 MSE 搜索) + INT8',
+        caption: '3.1-Flash 为 60 层 128 选 4，原生 NVFP4 专家用 17 档裁剪 MSE 搜索导出 INT4，DSpark 独立导出。',
+        facts: [['60', '3.1-Flash 文本层'], ['128 → 4', '路由专家'], ['独立导出', 'DSpark 草稿']],
+        layers: [
+          { label: 'M3.1-Flash 主干 MoE (60 层)', count: 60, color: '#d5a44b' },
+          { label: 'DSpark 独立草稿产物', count: 4, color: '#a27bc4' }
+        ],
+        graph: [
+          entry(),
+          [attention('Attention 线性投影', 'MXFP8 → INT8', '索引校验 .weight 与 .weight_scale_inv 配对，FP64 还原后转逐通道 INT8。', 'i8')],
+          [router('MoE 层'), expert('NVFP4 → SlimQuant INT4', '还原 NVFP4（含 global scale）后，FP64 执行 17 档裁剪比例 + 2 轮最小二乘精修，按 SlimQuant (scale/16) 打包。', 'i4'), shared('单独匹配', '识别已有量化矩阵及完整 scale，其余沿用源精度。', 'i8')],
+          exit('DSpark 独立草稿', '独立架构 DSparkMiniMaxDraftModel，提供 FP8、直接 INT8 与“BF16 物化→采集激活→Smooth INT8”三条路径。', 'opt')
+        ],
+        route: [
+          '原生 NVFP4 + MXFP8',
+          '校验四件套后缀并在 FP32/FP64 还原。',
+          '专家 FP64 MSE 搜索→SlimQuant INT4；MXFP8→INT8。',
+          '主模型与 DSpark 独立产物分别验证 loader 与 kernel。'
+        ],
+        config: 'MiniMaxAI/MiniMax-M3.1-Flash/blob/main/config.json',
+        source: 'minimax/quantize_minimax_m31_native.py'
+      }),
+      model({
+        name: 'MiniMax H3 DiT',
+        contract: 'Diffusers DiT · MXFP4 / FP8',
+        caption: '扩散 Transformer 转换示例：按去噪 Block 位置选层（首 2 块与末 3 块保留），区别于文本 MoE 逻辑。',
+        facts: [['首2 / 末3', '保留 Block'], ['中段 FFN', '默认 MXFP4']],
+        layers: [
+          { label: '首 2 块 (保留原精度)', count: 2, color: '#97a89f' },
+          { label: '中段去噪 Block (FFN MXFP4)', count: 25, color: '#7195d8' },
+          { label: '末 3 块 (保留原精度)', count: 3, color: '#97a89f' }
+        ],
+        sim: {
+          hint: '切换 QKV 与 AdaLN 的独立 FP8 开关',
+          defaults: { qkv: false, adaln: false },
+          controls: [
+            { key: 'qkv', type: 'toggle', label: 'Q/K/V 投影启用 FP8' },
+            { key: 'adaln', type: 'toggle', label: 'AdaLN 条件归一化启用 FP8' }
+          ],
+          cmd: s => 'python examples/minimax/quantize_minimax_h3_t2va_mxfp4.py --input-dir /models/H3 --output-dir /models/H3-mxfp4'
+            + (s.qkv ? ' --qkv-fp8' : '')
+            + (s.adaln ? ' --adaln-fp8' : ''),
+          buildGraph: s => [
+            [node('去噪输入与条件', '音频 / 时间 / 外部投影', 'keep', '时间步、音频及外部条件投影始终保留原精度，处理 diffusers 目录下的 transformer 权重。')],
+            [
+              attention('Q / K / V 投影', s.qkv ? 'FP8 已启用' : '默认保留', s.qkv ? '已开启 Q/K/V FP8 扩展，需按实际去噪质量对比验证。' : '默认保留原精度，可通过脚本开关一起纳入 FP8。', s.qkv ? 'float' : 'keep'),
+              attention('AdaLN 调制层', s.adaln ? 'FP8 已启用' : '默认保留', s.adaln ? '已开启 AdaLN 独立 FP8 开关。' : '条件归一化默认保留，有独立 FP8 开关。', s.adaln ? 'float' : 'keep')
+            ],
+            [
+              node('中段 Block FFN', 'MXFP4 W4A4', 'float', '默认将中段去噪 block 的 FFN 投影量化为 MXFP4。'),
+              node('首 2 块 & 末 3 块', '按位置强制保留', 'keep', '去噪首尾边界对误差敏感，按 block 序号排除，与 LLM 按模块类型选层完全不同。')
+            ],
+            [node('去噪输出', '送入扩散采样流程', 'keep', '源码明确标注该选层参照既有经验、生成质量尚未评测，须按音视频去噪任务独立验收。')]
+          ]
+        },
+        route: [
+          'diffusers transformer',
+          '按 block 序号、投影类型与开关分类。',
+          '中段 FFN→MXFP4，QKV/AdaLN 可选 FP8。',
+          '验证扩散 loader 与算子，独立评估生成质量。'
+        ],
+        config: null,
+        source: 'minimax/quantize_minimax_h3_t2va_mxfp4.py'
+      })
+    ]],
+
+    ['Qwen', 'qwen', [
+      ...[['Qwen2.5-0.5B', 'Qwen/Qwen2.5-0.5B-Instruct', '24', '896'], ['Qwen3-1.7B', 'Qwen/Qwen3-1.7B', '28', '2048']].map(([name, path, layers, hidden]) =>
+        model({
+          name,
+          contract: 'Dense 模板注册 · (' + hidden + ', ' + layers + ')',
+          caption: 'Dense 文本模型，根入口依据精确签名 (hidden_size=' + hidden + ', layers=' + layers + ') 匹配规则或模板。',
+          facts: [[layers, '文本层'], [hidden, 'Hidden Size']],
+          layers: [{ label: '全层 Dense Transformer (' + layers + ' 层)', count: Number(layers), color: '#54a583' }],
+          graph: [
+            entry(),
+            [attention('Attention', '通用线性规则', '核对 Q/K/V/O 目标模块与融合加载方式。')],
+            [dense('全层 Dense MLP', '按模板量化选中线性层，保留排除清单（如 lm_head）。')],
+            exit()
+          ],
+          route: [
+            'BF16 或 block FP8',
+            'BF16 直接量化，block FP8 先解码。',
+            '导出 W8A8 INT8 / 动态 FP8 或回写 BF16。',
+            '验证 Linear GEMM、动态激活与排除清单。'
+          ],
+          config: path + '/blob/main/config.json'
+        })
+      ),
+      model({
+        name: 'Qwen3.5-397B',
+        contract: '根模板 · BF16 → Channel INT8',
+        caption: '60 层（45 线性 + 15 全注意力）+ 512 选 10 MoE + 视觉分支，由根模板注册。',
+        facts: [['60', '文本层'], ['45 / 15', 'Linear / Full'], ['512 → 10', '路由专家']],
+        layers: [
+          { label: '线性注意力 (45 层)', count: 45, color: '#54a583' },
+          { label: '全注意力 (15 层)', count: 15, color: '#7195d8' }
+        ],
+        graph: [
+          entry('视觉分支'),
+          [attention('线性注意力', '45 层', '投影与递归状态分别核对，INT8 模板按模块匹配线性权重。', 'i8'), attention('全注意力', '15 层', '核对 QKV 与输出投影在模板中的选层范围。', 'i8')],
+          [router('MoE 层'), expert('BF16 → Channel INT8', '由 Qwen35_MOE_BF16_TO_INT8 模板控制。', 'i8'), shared('单独匹配', '同时检查共享专家与 shared_expert_gate 排除规则。', 'i8')],
+          exit()
+        ],
+        route: [
+          'BF16 checkpoint',
+          '匹配 Qwen3_5MoeForConditionalGeneration 模板。',
+          '导出逐通道 INT8（或通用 FP8）。',
+          '分别验证线性/全注意力与 MoE loader。'
+        ],
+        config: 'Qwen/Qwen3.5-397B-A17B/blob/main/config.json'
+      }),
+      model({
+        name: 'Qwen3.8-Flash-Next',
+        contract: 'SlimQuant 4 阶段混合 + 逐段 MSE 校验',
+        caption: '48 层（36 线性 + 12 稀疏/全注意力）+ 512 选 10 + ~102GiB PLE ngram + 1 层 MTP，分 4 阶段渐进量化。',
+        facts: [['48', '文本层'], ['36 / 12', 'Linear / Sparse'], ['512 → 10', '路由专家'], ['~102G', 'PLE ngram']],
+        layers: [
+          { label: '线性注意力 (36 层)', count: 36, color: '#54a583' },
+          { label: '稀疏 / 全注意力 (12 层)', count: 12, color: '#7195d8' },
+          { label: 'MTP (1 层)', count: 1, color: '#a27bc4' }
+        ],
+        sim: {
+          hint: '按阶段逐步推进，观察每一阶段新增量化覆盖的模块',
+          defaults: { stage: 's2' },
+          controls: [
+            { key: 'stage', type: 'select', label: '当前阶段', options: [
+              ['s1', 'Stage 1 · 主网专家'],
+              ['s2', 'Stage 2 · +线性/共享 (推荐基线)'],
+              ['s3', 'Stage 3 · +PLE ngram'],
+              ['s4', 'Stage 4 · +MTP W4A8']
+            ]}
+          ],
+          warn: s => s.stage === 's3' || s.stage === 's4'
+            ? '提示：Stage 3 将约 102 GiB 的 PLE ngram 表压为 INT8（支持 per_tensor / per_channel），请先确认目标 sglang PLE 路径已支持 INT8 lookup 或加载时反量化。'
+            : '',
+          cmd: s => ({
+            s1: 'python3 examples/qwen/qwen3_8-flash-next/qwen38_flash_next_bf16_experts_to_int4.py --input-path /model/Qwen3.8 --output-path /out/stage1',
+            s2: 'python3 examples/qwen/qwen3_8-flash-next/qwen38_flash_next_int4_to_int4_8.py --input-path /out/stage1 --output-path /out/stage2-w4a8',
+            s3: 'python3 examples/qwen/qwen3_8-flash-next/qwen38_flash_next_ngram_to_int8.py --input-path /out/stage2-w4a8 --output-path /out/stage3-ngram --scale-mode per_tensor',
+            s4: 'python3 examples/qwen/qwen3_8-flash-next/qwen38_flash_next_mtp_to_w4a8.py --input-path /out/stage3-ngram --output-path /out/stage4-full'
+          })[s.stage],
+          buildGraph: s => {
+            const lv = { s1: 1, s2: 2, s3: 3, s4: 4 }[s.stage];
+            return [
+              [
+                ...entry(),
+                node(
+                  'PLE ngram 表 (~102 GiB)',
+                  lv >= 3 ? 'Stage 3 · INT8' : '保持 BF16',
+                  lv >= 3 ? 'i8' : 'keep',
+                  lv >= 3
+                    ? 'Stage 3 已压为 INT8（支持 per_tensor 对齐官方 FP8 或 per_channel 更高精度）；需独立测 lookup 耗时与反量化路径。'
+                    : 'Stage 1/2 保持原精度，Stage 3 可选压缩约 102 GiB 的 ngram_embedding 分片。',
+                  true
+                )
+              ],
+              [
+                attention('线性注意力 (36 层)', lv >= 2 ? 'in_proj_qkv/z INT8' : '保持 BF16', lv >= 2 ? 'Stage 2 纳入 linear_attn.{in_proj_qkv,in_proj_z} → INT8，out_proj 等保持浮点。' : 'Stage 1 保持 BF16。', lv >= 2 ? 'i8' : 'keep'),
+                attention('稀疏 / 全注意力 (12 层)', lv >= 2 ? 'q/k/v_proj INT8' : '保持 BF16', lv >= 2 ? 'Stage 2 纳入 self_attn.{q,k,v}_proj → INT8，o_proj / indexer 保持浮点。' : 'Stage 1 保持 BF16。', lv >= 2 ? 'i8' : 'keep')
+              ],
+              [
+                router('MoE 层'),
+                expert('Stage 1 · 拆分 INT4', '将 fused gate_up_proj / down_proj 拆分为逐专家 2D 矩阵并压为 INT4（显式配置 Gate/Up 顺序），配独立 -MSE.py 校验。', 'i4'),
+                shared('共享专家', lv >= 2 ? 'Stage 2 · INT8' : '保持 BF16', lv >= 2 ? 'Stage 2 将 mlp.shared_expert.{gate,up,down}_proj 压为 INT8。' : 'Stage 1 保留 BF16。', lv >= 2 ? 'i8' : 'keep')
+              ],
+              exit(
+                'MTP · 1 层',
+                lv >= 4
+                  ? 'Stage 4 已对齐主网：MTP experts → INT4，MTP attn q/k/v 与 shared_expert → INT8，并更新 compression_config 去掉整段 re:^mtp\\..* ignore。'
+                  : 'Stage 1–3 保持整段 MTP 为 BF16（由 re:^mtp\\..* 排除），可在 Stage 4 独立追加量化。',
+                lv >= 4 ? 'i4' : 'keep'
+              )
+            ];
+          }
+        },
+        route: [
+          'BF16 3D 融合专家',
+          'Stage 1 拆专家压 INT4，每阶段配 -MSE.py 还原校验。',
+          'Stage 2 扩线性 INT8 → Stage 3 可选 PLE → Stage 4 可选 MTP。',
+          '分别采集专家 INT4 GEMM、PLE lookup 与 MTP 接受率指标。'
+        ],
+        config: 'Qwen/Qwen3.8-Flash-Next/blob/main/config.json',
+        source: 'qwen/quantize_qwen3_8_flash_next_int4_w4a16.py'
+      })
+    ]]
+  ];
+
+  const byId = id => document.getElementById(id);
+  function el(tag, text, cls) {
+    const item = document.createElement(tag);
+    if (text) item.textContent = text;
+    if (cls) item.className = cls;
+    return item;
+  }
+  function makeTag(type) {
+    const [color, label] = descriptions[type] || descriptions.keep;
+    return el('span', label, 'tag ' + color);
+  }
+  function makeLink(label, url) {
+    const a = el('a', label);
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    return a;
+  }
+
+  function renderTabs(container, items, active, prefix, panel, select) {
+    container.replaceChildren(...items.map((item, idx) => {
+      const btn = el('button');
+      btn.type = 'button';
+      btn.id = prefix + '-' + idx;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-controls', panel);
+      btn.setAttribute('aria-selected', String(active === idx));
+      btn.tabIndex = active === idx ? 0 : -1;
+      btn.append(document.createTextNode(item.label));
+      if (item.hasSim) {
+        const dot = el('span', null, 'has-sim-dot');
+        dot.title = '支持实时 CLI 开关模拟';
+        btn.append(dot);
+      }
+      btn.addEventListener('click', () => select(idx));
+      btn.addEventListener('keydown', e => {
+        const moves = { ArrowLeft: (idx + items.length - 1) % items.length, ArrowRight: (idx + 1) % items.length, Home: 0, End: items.length - 1 };
+        if (!Object.hasOwn(moves, e.key)) return;
+        e.preventDefault();
+        select(moves[e.key]);
+        byId(prefix + '-' + moves[e.key]).focus();
+      });
+      return btn;
+    }));
+    byId(panel).setAttribute('aria-labelledby', prefix + '-' + active);
+  }
+
+  let activeFamily = 0;
+  let activeVariant = 0;
+  const simStates = new Map();
+
+  const view = new URLSearchParams(location.search);
+  const requestedModel = view.get('model');
+  if (requestedModel) {
+    const fi = models.findIndex(([, , vars]) => vars.some(v => v.name === requestedModel));
+    if (fi !== -1) {
+      activeFamily = fi;
+      activeVariant = models[fi][2].findIndex(v => v.name === requestedModel);
+    }
+  }
+
+  function getSimState(m) {
+    if (!m.sim) return null;
+    if (!simStates.has(m.name)) simStates.set(m.name, { ...m.sim.defaults });
+    return simStates.get(m.name);
+  }
+
+  function notifySize() {
+    if (!document.documentElement.classList.contains('embedded') || window.parent === window) return;
+    const h = Math.ceil(byId('app-root').getBoundingClientRect().height);
+    if (h > 0) window.parent.postMessage({ type: 'diagram-size', height: h }, location.origin);
+  }
+
+  function renderDiagramOnly(current) {
+    const state = getSimState(current);
+    const graphData = current.sim ? current.sim.buildGraph(state) : current.graph;
+
+    // Update legend
+    const used = new Set(graphData.flat().map(n => n.type));
+    byId('legend').replaceChildren(...Object.keys(descriptions).filter(t => used.has(t)).map(makeTag));
+
+    // Update CLI warning & command
+    if (current.sim) {
+      const warnText = current.sim.warn ? current.sim.warn(state) : '';
+      const warnEl = byId('sim-warn');
+      warnEl.hidden = !warnText;
+      warnEl.textContent = warnText;
+      byId('sim-cmd-text').textContent = current.sim.cmd(state);
+    }
+
+    let selectedBtn = null;
+    const graph = byId('graph');
+    const categories = current.name.includes('DiT')
+      ? ['条件输入', '去噪注意力', '去噪 FFN', '扩散输出']
+      : ['输入与辅助模块', 'Attention 模块', 'FFN / 专家', '输出与草稿'];
+
+    graph.replaceChildren(...graphData.map((stage, idx) => {
+      const col = el('div', null, 'stage' + (stage.length === 1 ? ' is-single' : ''));
+      col.append(el('div', categories[idx], 'stage-label'));
+      stage.forEach(item => {
+        const btn = el('button', null, 'node t-' + item.type + (item.branch ? ' branch' : ''));
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', 'false');
+        const tagWrap = el('div', null, 'node-tags');
+        tagWrap.append(makeTag(item.type));
+        btn.append(el('b', item.name), el('small', item.subtitle), tagWrap);
+        btn.addEventListener('click', () => {
+          selectedBtn?.setAttribute('aria-pressed', 'false');
+          selectedBtn = btn;
+          btn.setAttribute('aria-pressed', 'true');
+          const head = el('div', null, 'detail-head');
+          head.append(makeTag(item.type), el('strong', item.name));
+          byId('detail').replaceChildren(head, el('p', item.detail));
+          requestAnimationFrame(notifySize);
+        });
+        col.append(btn);
+      });
+      return col;
+    }));
+
+    const preferred = graph.querySelector('.t-warn, .t-i4, .t-float, .t-i8, .t-opt') || graph.querySelector('.node');
+    preferred?.click();
+    requestAnimationFrame(notifySize);
+  }
+
+  function render() {
+    const [, folder, variants] = models[activeFamily];
+    const current = variants[activeVariant];
+
+    renderTabs(
+      byId('families'),
+      models.map(f => ({ label: f[0], hasSim: false })),
+      activeFamily, 'family', 'family-panel',
+      idx => { activeFamily = idx; activeVariant = 0; render(); byId('family-' + idx).focus(); }
+    );
+    renderTabs(
+      byId('variants'),
+      variants.map(v => ({ label: v.name, hasSim: Boolean(v.sim) })),
+      activeVariant, 'variant', 'model-panel',
+      idx => { activeVariant = idx; render(); byId('variant-' + idx).focus(); }
+    );
+
+    byId('name').textContent = current.name;
+    const contractEl = byId('contract');
+    contractEl.textContent = current.contract || '';
+    contractEl.hidden = !current.contract;
+    byId('caption').textContent = current.caption;
+    byId('facts').replaceChildren(...(current.facts || []).map(([v, l]) => {
+      const f = el('div', null, 'fact');
+      f.append(el('strong', v), el('small', l));
+      return f;
+    }));
+
+    // Layer Composition Bar
+    const strip = byId('layer-strip');
+    if (current.layers && current.layers.length) {
+      strip.hidden = false;
+      const sum = current.layers.reduce((acc, x) => acc + x.count, 0);
+      byId('layer-total').textContent = current.layers.map(x => x.label).join(' · ');
+      byId('layer-bar').replaceChildren(...current.layers.map(x => {
+        const seg = el('div', null, 'layer-seg');
+        seg.style.flexGrow = String(x.count);
+        seg.style.background = x.color;
+        seg.title = `${x.label} (${Math.round((x.count / sum) * 100)}%)`;
+        return seg;
+      }));
+      byId('layer-legend').replaceChildren(...current.layers.map(x => {
+        const sp = el('span');
+        const dot = el('i');
+        dot.style.background = x.color;
+        sp.append(dot, document.createTextNode(x.label));
+        return sp;
+      }));
+    } else {
+      strip.hidden = true;
+    }
+
+    // Simulator Controls
+    const simBar = byId('sim-bar');
+    if (current.sim) {
+      simBar.hidden = false;
+      byId('sim-hint').textContent = current.sim.hint;
+      const state = getSimState(current);
+      const ctrlWrap = byId('sim-controls');
+      ctrlWrap.replaceChildren(...current.sim.controls.map(c => {
+        if (c.type === 'toggle') {
+          const btn = el('button', c.label, 'sim-toggle' + (c.exp ? ' is-exp' : ''));
+          btn.type = 'button';
+          btn.setAttribute('aria-pressed', String(Boolean(state[c.key])));
+          btn.addEventListener('click', () => {
+            state[c.key] = !state[c.key];
+            btn.setAttribute('aria-pressed', String(Boolean(state[c.key])));
+            renderDiagramOnly(current);
+          });
+          return btn;
+        }
+        const grp = el('div', null, 'sim-select-group');
+        grp.append(el('span', c.label + ':'));
+        const btns = c.options.map(([val, lbl]) => {
+          const b = el('button', lbl);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', String(state[c.key] === val));
+          b.addEventListener('click', () => {
+            state[c.key] = val;
+            btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+            renderDiagramOnly(current);
+          });
+          grp.append(b);
+          return b;
+        });
+        return grp;
+      }));
+    } else {
+      simBar.hidden = true;
+    }
+
+    renderDiagramOnly(current);
+
+    byId('route').replaceChildren(...current.route.map((desc, idx) => {
+      const li = el('li');
+      li.append(el('b', ['1. 源 Checkpoint', '2. 解码与重排', '3. 量化产物', '4. 引擎验证'][idx]), el('p', desc));
+      return li;
+    }));
+
+    const refs = [makeLink('海光量化示例 ↗', current.source ? repo + '/blob/' + commit + '/examples/' + current.source : repo + '/tree/' + commit + '/examples/' + folder)];
+    if (current.name === 'Qwen3.8-Flash-Next') refs.push(makeLink('四阶段混合转换 ↗', repo + '/tree/' + commit + '/examples/qwen/qwen3_8-flash-next'));
+    if (current.name === 'Kimi-K3') refs.push(makeLink('海光混合发布模型 ↗', 'https://modelscope.cn/models/hygon/Kimi-K3-Channel-W4A8-INT4-W8A8-INT8'));
+    if (['DeepSeek-V3', 'Qwen2.5-0.5B', 'Qwen3-1.7B'].includes(current.name)) refs[0] = makeLink('海光模板注册 ↗', repo + '/blob/' + commit + '/templates/quant_templates.yaml');
+    if (current.config) refs.unshift(makeLink('上游架构资料 ↗', current.config.startsWith('http') ? current.config : configs + current.config));
+    refs.push(el('code', 'one-click-quant @ ' + commit.slice(0, 7)));
+    byId('refs').replaceChildren(...refs);
+    requestAnimationFrame(notifySize);
+  }
+
+  // Copy CLI command button
+  byId('sim-copy')?.addEventListener('click', async () => {
+    const btn = byId('sim-copy');
+    try {
+      await navigator.clipboard.writeText(byId('sim-cmd-text').textContent || '');
+      btn.textContent = '已复制 ✓';
+      setTimeout(() => { btn.textContent = '复制命令'; }, 1500);
+    } catch (_) {
+      btn.textContent = '复制失败';
+    }
+  });
+
+  // Standalone theme toggle + postMessage theme sync
+  byId('standalone-theme')?.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    if (next === 'dark') document.documentElement.dataset.theme = 'dark';
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('hqn-theme', next); } catch (_) {}
+  });
+
+  window.addEventListener('message', event => {
+    if (event.origin !== location.origin) return;
+    if (event.data && event.data.type === 'theme-change') {
+      if (event.data.theme === 'dark') document.documentElement.dataset.theme = 'dark';
+      else delete document.documentElement.dataset.theme;
+    }
+  });
+
+  render();
+  if (document.documentElement.classList.contains('embedded') && window.parent !== window) {
+    new ResizeObserver(notifySize).observe(byId('app-root'));
+    window.addEventListener('load', notifySize, { once: true });
+    setTimeout(notifySize, 80);
+  }
+})();
+</script>
+</body>
+</html>

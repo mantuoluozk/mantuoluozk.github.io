@@ -1,0 +1,19 @@
+{
+  "name": "mantuoluozk.github.io",
+  "version": "1.0.0",
+  "private": true,
+  "description": "mantuoluozk 个人技术门户与大模型全栈推理优化笔记总站",
+  "type": "module",
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  },
+  "devDependencies": {
+    "katex": "^0.16.21",
+    "markdown-it-texmath": "^1.0.0",
+    "mermaid": "^11.4.1",
+    "vitepress": "^1.6.3",
+    "vitepress-plugin-mermaid": "^2.0.17"
+  }
+}
